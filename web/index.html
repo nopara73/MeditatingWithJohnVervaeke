@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f9f8f3" />
+    <meta
+      name="description"
+      content="A quiet browser companion to John Vervaeke’s meditation course. Practise Vipassana, Metta, Prajna or inquiry at your own pace with optional spoken cues."
+    />
+    <title>Meditating with John Vervaeke</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/lotus.svg" />
+    <link rel="preload" href="./assets/dawn.webp" as="image" />
+    <link rel="preload" href="./assets/newsreader.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="./assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <div id="app">
+      <div class="loader">
+        <img
+          src="./assets/lotus.svg"
+          alt="Meditating with John Vervaeke"
+          width="62"
+          height="56"
+        /><noscript>Enable JavaScript to use the practice timer.</noscript>
+      </div>
+    </div>
+    <dialog id="panel" aria-labelledby="panel-title"></dialog>
+    <div id="notice" role="status"></div>
+  </body>
+</html>
