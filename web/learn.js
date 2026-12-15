@@ -1,4 +1,4 @@
-import { planFor, instructionAt, cueAt, fmt, steps, setup } from './protocol.js';
+import { planFor, instructionAt, cueAt, fmt, steps, setup, restAt, restOnResume } from './protocol.js';
 import {
   currentLesson,
   readState,
@@ -121,7 +121,9 @@ function release() {
 function displayCue(plan, index, animate = false) {
   const { at } = plan.track[index];
   const instruction = instructionAt(plan, at);
-  $('#phase').textContent = instruction.title;
+  const resting =
+    !inspection && plan.track[index].movement && (session.start === null || session.waitAt === index);
+  $('#phase').textContent = resting ? 'Rest between movements' : instruction.title;
   $('#position').textContent = 'Instruction ' + (index + 1) + ' of ' + plan.track.length;
   $('[data-act="previous"]').disabled = index === 0;
   $('[data-act="next"]').disabled = index === plan.track.length - 1;
@@ -132,7 +134,7 @@ function displayCue(plan, index, animate = false) {
     const second = at >= plan.track.find((c) => c.key === 'readNext').at;
     $('#passage').textContent = plan.reading.pair[second ? 1 : 0];
   }
-  $('#cue').textContent = instruction.text;
+  $('#cue').textContent = resting ? restAt(plan, at) : instruction.text;
   if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     $('#cue').animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 480 });
 }
@@ -251,12 +253,16 @@ function tick(force = false) {
   $('#fill').style.transform = 'scaleX(' + t / plan.total + ')';
   if (force || cue !== session.cue) {
     session.cue = cue;
+    if (playing) $('[data-act="replay"]').hidden = !plan.spoken || session.waitAt === cue;
     displayCue(plan, cue, !force);
   }
 }
 function resume() {
   if (!session || inspection || session.start !== null) return;
   notice.classList.remove('show');
+  session.waitAt = restOnResume(session.plan, session.offset)
+    ? cueAt(session.plan, session.offset)
+    : null;
   session.start = performance.now();
   audio.start(session.plan, playbackPrefs(), session.offset, true);
   wake();
@@ -516,6 +522,13 @@ function act(action, el) {
       } else if (session) {
         // Replay pauses the clock. Rewind only the audio, never the recorded time.
         const cue = session.plan.track[session.cue];
+        if (cue.movement) {
+          // Pausing shows where to rest. Show the full movement in review
+          // while the matching recording plays.
+          inspect(session.cue);
+          if (inspection) audio.preview(p, 'voice', cue.key);
+          break;
+        }
         pause();
         if (!session) return;
         audio.preview(p, 'voice', cue.key);

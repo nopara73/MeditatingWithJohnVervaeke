@@ -1,3 +1,5 @@
+import { restOnResume } from './protocol.js';
+
 // The build puts audio beside the versioned modules. A returning browser
 // can never pair today's instruction with a cached recording of older words.
 export const recording = (file) => new URL('./audio/' + file + '.mp3', import.meta.url).href;
@@ -13,9 +15,8 @@ export class MediaSound {
   setLevels(prefs) {
     this.bell.volume = this.voice.volume = prefs.volume / 100;
   }
-  play(element, file, offset = 0) {
+  play(element, file) {
     element.src = recording(file);
-    element.currentTime = offset;
     element.play().catch((e) => {
       if (e.name !== 'AbortError') this.report('audio');
     });
@@ -49,11 +50,14 @@ export class MediaSound {
         this.play(this.bell, 'bell');
     }
     if (prefs.guide !== 'voice') return;
-    const cue = plan.track.findLast((s) => s.at <= elapsed);
+    const index = plan.track.findLastIndex((s) => s.at <= elapsed);
+    const cue = plan.track[index];
     if (cue && cue !== this.last) {
       this.last = cue;
-      const offset = elapsed - cue.at;
-      if (offset < 13) this.play(this.voice, prefs.voice + '/' + cue.key, offset);
+      const remaining = (plan.track[index + 1]?.at ?? plan.total) - elapsed;
+      if (restOnResume(plan, elapsed, index)) return;
+      if (elapsed - cue.at < 1 || (elapsed - cue.at < 10 && remaining >= 13))
+        this.play(this.voice, prefs.voice + '/' + cue.key);
     }
   }
   complete(prefs) {

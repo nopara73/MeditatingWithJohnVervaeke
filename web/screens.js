@@ -1,3 +1,4 @@
+import { cues } from './cues.js';
 import { icon as i } from './icons.js';
 import { renderDial } from './dial.js';
 import { totals, titleFor, currentLesson } from './course-state.js';
@@ -7,6 +8,8 @@ import {
   planFor,
   instructionAt,
   setup,
+  restAt,
+  restOnResume,
   describe,
   course,
   voiceNames,
@@ -86,21 +89,41 @@ function milestones(l) {
     <li ${l.light ? 'aria-current="step"' : ''}><span>2</span>Practice</li>
  </ol>`;
 }
+// Show the first physical task before a mixed routine. The seated goal
+// belongs in the guide until the learner has returned to the chair.
+const preparation = {
+  walkStart:
+    'Clear a level path for three small steps. Stand beside your chair facing the path, arms loose at your sides.',
+  standStart: 'Stand beside your chair with your feet hip width apart. Let your arms hang loosely.',
+  sitMove:
+    'Sit back in your chair with your feet flat. Rest both hands on your thighs between movements.',
+  toneStart:
+    'Sit back in your chair, feet flat and hands resting on your thighs. Wait for the cue to sing.',
+};
 export function home(state, l) {
   const { prefs, active } = state;
   const reviewing = l.step < state.level;
   const remaining = active ? Math.ceil(l.minutes * 60 - active.elapsed) : 0;
   const plan = planFor(l, prefs);
   const resume = active ? instructionAt(plan, active.elapsed) : null;
-  const prep = l.enabled?.[0];
-  const seated = active && active.elapsed >= plan.sitStart && active.elapsed < plan.sitEnd;
+  const waiting = active && restOnResume(plan, active.elapsed);
+  const prep = preparation[plan.track[0].key];
+  const aim = waiting
+    ? 'Rest until the next instruction.'
+    : resume?.key === 'settle'
+      ? 'Breathe naturally. Let your shoulders soften.'
+      : (resume?.text ?? prep ?? l.aim);
+  const restorePosition =
+    active &&
+    active.elapsed < plan.sitEnd &&
+    !['arrive', 'sitDown', 'standStart', 'walkStart', 'sitMove', 'toneStart'].includes(resume.key);
   const subtitle = active ? 'Paused' : reviewing ? 'Review' : l.chapter;
   const action = active
     ? 'Resume session'
     : reviewing
       ? 'Start review'
-      : prep && prep.id !== 'read'
-        ? 'Start with ' + prep.title.toLowerCase()
+      : prep
+        ? 'Start with ' + plan.sections[0].title.toLowerCase()
         : l.daily || l.light
           ? 'Start practice'
           : 'Start lesson';
@@ -115,9 +138,9 @@ export function home(state, l) {
         ? dailyPreview(l)
         : `<div class="eyeline">${active && l.daily ? 'Paused' : l.daily ? dailyLabel(l) : 'Lesson ' + l.number + ' of ' + course.length + '<span></span>' + subtitle}</div>`
     }
-    <h1>${resume?.title ?? l.title}</h1>
-    <p>${resume?.key === 'settle' ? 'Breathe naturally. Keep your shoulders relaxed.' : (resume?.text ?? l.aim)}</p>
-    ${seated ? '<p>Feet flat on the floor. Left palm on your left thigh, right palm over your belly button.</p>' : ''}
+    <h1>${waiting ? 'Rest between movements' : (resume?.title ?? l.title)}</h1>
+    ${restorePosition ? `<p class="rest">${restAt(plan, active.elapsed)}</p>` : ''}
+    <p class="aim">${aim}</p>
     <p class="setup">${setup(plan, active?.elapsed)}</p>
   </div>
   <section class="instrument" aria-label="Session duration">
@@ -380,9 +403,9 @@ export function routinePanel(r) {
     <button class="link short-link" data-act="short">${r.short ? 'Return to your usual routine' : 'Use 5 minutes just this once'}</button>
     <details id="rotation"><summary>Seven-session rotation ${i('chevron-down', 16)}</summary>${rotation(r)}</details>
     <details id="extras"><summary>Before and after your sit <small>${l.enabled.length || 'Optional'}</small>${i('chevron-down', 16)}</summary>
-      <p class="note">Try one at a time. Open each exercise for John’s demonstrations. Walking and standing need clear space and open eyes.</p>
+      <p class="note">Try one at a time. Open each exercise for instructions and John’s demonstrations. Place your screen by the chair before walking.</p>
       ${extras}
-      <p class="note">The first four come before sitting. Reading comes afterwards. The app guides shorter versions with natural breathing.</p>
+      <p class="note">The first four come before the sit. The reading comes afterwards. Finish each arm movement by lowering your hands, then rest.</p>
       ${link(source([82, 1848]), 'See the full order')}
     </details>
     <details id="fine"><summary>As practice gets easier ${i('chevron-down', 16)}</summary>
@@ -400,6 +423,7 @@ export function routinePanel(r) {
 }
 export function notes(l, busy, prefs) {
   const plan = planFor(l, prefs);
+  const prep = preparation[plan.track[0].key];
   const sequence = plan.track
     .map((c) => `<li><time>${fmt(c.at)}</time><span>${c.text}</span></li>`)
     .join('');
@@ -419,11 +443,17 @@ export function notes(l, busy, prefs) {
    <h3>${l.title}</h3><p>${l.aim}</p>
    <p>${l.why}</p>
    <div class="lesson-prep">
-     <h3>Getting ready</h3>
-     <p>${setup(plan)}</p>
-     ${l.key !== 'breath' ? '<p>For the sit, put both feet flat on the floor. Rest your left palm on your left thigh and your right palm lightly over your belly button.</p>' : ''}
-     <p>Breathe at your usual pace. Between cues, continue the last exercise. When a movement ends, stay still until the next prompt.</p>
-     <p>If you lose your place during the sit, feel your hand move with each breath until the next instruction.</p>
+     ${
+       prep
+         ? `<h3>Start with ${plan.sections[0].title.toLowerCase()}</h3>
+       <p>${prep} ${setup(plan)}</p>
+       <h3>When the seated practice begins</h3>`
+         : '<h3>Getting ready</h3>'
+     }
+     <p>${setup(plan, plan.sitStart - 1)}</p>
+     ${l.key !== 'breath' ? `<p>${cues.arrive}</p>` : ''}
+     <p>Let your thighs carry the weight of your hands. If you feel yourself bracing, shift a little and settle back into the chair.</p>
+     <p>Rest after each movement. Between breathing cues, keep following the last instruction. If you lose your place, feel your belly move with each breath until the next cue.</p>
    </div>
    ${sections}
    <details><summary>${i('audio-lines', 17)}Preview the prompts ${i('chevron-down', 17)}</summary>
@@ -455,7 +485,9 @@ export function about(lesson) {
     <h3>Meditating with John Vervaeke</h3>
     <p>This independent adaptation starts with a two-minute exercise. Across ${course.length} lessons, you’ll learn a familiar way to settle, then practise observation, care for others and moving between them.</p>
     <p>After the lessons, a rotation of seven sits begins at 15 minutes. You can add time, movement, two sung notes and reading. The schedule follows your progress, so you can always pick up where you left off.</p>
-    <p>John starts with the movement of the abdomen. This adaptation uses the right palm over the belly button as a consistent point of contact. The scripts, pacing, short readings and synthetic voices were created for this app.</p>
+    <p>For the seated practice, your hands rest on your thighs. You follow the movement of your belly as you breathe. We use a chair with a backrest for support.</p>
+    <p>The timing, short readings and movement sequences are adaptations. Willow and Cedar are synthetic voices.</p>
+    ${link(source([1, 470]), 'John on resting your hands')}
     ${link(source([1, 923]), 'John on following the breath')}
     ${link(source([1, 1224]), 'John closes his eyes for the sit')}
     ${link(lesson.source, 'Watch the current lesson')}

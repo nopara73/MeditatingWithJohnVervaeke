@@ -1,12 +1,12 @@
 # Meditating with John Vervaeke
 
-[Start the course](https://nopara73.github.io/MeditatingWithJohnVervaeke/) · [Try the daily rotation](https://nopara73.github.io/MeditatingWithJohnVervaeke/daily.html) · [Original video series](https://www.youtube.com/playlist?list=PLND1JCRq8VujAHvDA482SXF1cJTQrwlx3)
+[Start the course](https://nopara73.github.io/MeditatingWithJohnVervaeke/start.html) · [Try the daily rotation](https://nopara73.github.io/MeditatingWithJohnVervaeke/daily.html) · [Original video series](https://www.youtube.com/playlist?list=PLND1JCRq8VujAHvDA482SXF1cJTQrwlx3)
 
-An independent browser course adapted from John Vervaeke’s teaching. Sit on a chair with both feet flat. Rest your right palm over your belly button. Feel your hand move out as you breathe in and back as you breathe out. The first lesson takes two minutes.
+An independent browser course adapted from John Vervaeke’s teaching. The first lesson takes two minutes. Sit back in your chair with your feet flat on the floor. [Rest both hands on your thighs](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=470s), palms down. Let the chair support your back.
 
-The seated exercises follow [John’s use of abdominal movement](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=923s). The app uses a specific hand placement to make that movement easy to find. Each exercise follows one method. As in [John’s first guided sit](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=1224s), start with your eyes open and close them when the voice asks. Keep them closed until the voice asks you to open them. Keep your eyes open for movement and reading.
+Follow [the movement of your belly](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=923s). Notice it expand as you breathe in and settle as you breathe out. If the movement is faint, let it stay small. When your mind wanders, come back to the next breath.
 
-With bells only, silence or the app volume at zero, keep your eyes open to read each new instruction. During the sit, keep doing the last exercise between prompts. If you lose your place, feel your right hand move with each breath until the next cue.
+As in [John’s first guided sit](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=1224s), start with your eyes open and close them when the voice asks. Keep them closed until the voice asks you to open them. Keep your eyes open for movement and reading. With bells only, silence or the app volume at zero, keep your eyes open to read each new instruction.
 
 ## Learning the practice
 
@@ -25,7 +25,7 @@ The [seven-session rotation](https://www.youtube.com/watch?v=O8rZNE0hVyA&t=1022s
 
 - **Timing.** Start at 15 minutes. After the first rotation you can keep that length or try 20 minutes. Edit routine also offers 25 and 30 minutes. The extra time goes to the main exercise. A one-off five-minute session preserves your usual settings and rotation. See [daily duration](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=2214s) and [increasing the challenge](https://www.youtube.com/watch?v=vV0lxsAWp0c&t=1287s).
 - **Changing direction.** As you breathe in, wish everyone well. As you breathe out, notice the pause between thoughts. Keep breathing naturally. If you lose track, follow one full breath at your belly and resume the wish on the next inbreath. Exploring [overlap](https://www.youtube.com/watch?v=O8rZNE0hVyA&t=881s) is optional and off by default.
-- **Optional practices.** Add slow walking, standing movement, seated movement and two sung notes [before the sit](https://www.youtube.com/watch?v=pBn_Sqv5N_g&t=1848s). Add [reflective reading](https://www.youtube.com/watch?v=j_dUgJCja48&t=1036s) afterwards. The app uses short movement sequences with natural breathing. Open an exercise for John’s full demonstrations. The timer includes each addition, so all five with a 20-minute sit take 38 minutes.
+- **Optional practices.** Add slow walking, standing movement, seated movement and two sung notes [before the sit](https://www.youtube.com/watch?v=pBn_Sqv5N_g&t=1848s). Add [reflective reading](https://www.youtube.com/watch?v=j_dUgJCja48&t=1036s) afterwards. Each arm movement ends with your hands back at rest. If you pause, the player shows where to rest. If you resume too late to finish a movement, wait for the next cue. When walking, stop by your chair before reading the screen. Open an exercise for John’s full demonstrations. The timer includes each addition, so all five with a 20-minute sit take 38 minutes.
 - **Preview.** Use the arrows on the [preview page](https://nopara73.github.io/MeditatingWithJohnVervaeke/daily.html) to explore all seven sessions without recording history or changing your place. Preview changes last until reload.
 
 The lessons, timings, prompts and readings are original adaptations. John describes [flexibility in choosing practices](https://www.youtube.com/watch?v=XEwIXVhK3p4&t=1702s). Willow and Cedar are synthesized narrators created locally with [Kokoro](https://github.com/hexgrad/kokoro). The app contains no recordings of John or copies of his transcripts.
@@ -39,7 +39,7 @@ The lessons, timings, prompts and readings are original adaptations. John descri
 - Save a session and return later. Reloading recovers a paused checkpoint. Time spent away from the app after closing it does not count as practice.
 - Progress and preferences stay in this browser. Clear history removes past entries and keeps your current lesson. Clearing the site’s data resets the course.
 - Existing users keep history, preferences and their place by skill. A saved session from the previous course keeps its original timing. Progress marks newly added lessons with a plus sign. The older free timer’s duration is ignored.
-- The lesson loads first. Both voices download for offline playback in the background. Open the [direct course link](https://nopara73.github.io/MeditatingWithJohnVervaeke/course.html) to reach the course from a browser that cached an earlier menu.
+- The lesson loads first. Both voices download for offline playback in the background. The [start link](https://nopara73.github.io/MeditatingWithJohnVervaeke/start.html) checks for the current version online and can open the saved course offline.
 
 ## Development
 
@@ -53,7 +53,7 @@ python -m http.server 8080 --bind 127.0.0.1 --directory dist
 
 Open [localhost](http://localhost:8080/) for offline support or [127.0.0.1](http://127.0.0.1:8080/) during development without a service worker.
 
-The unit suite checks cue order, eye position, narration timing, migration and every combination of daily settings. The browser suite runs the built site in a fresh context on a temporary loopback server. It advances the session clock to exercise all 48 lesson steps and the daily rotation.
+The unit suite checks cue order, resting positions, complete movements, eye position, narration timing, migration and every combination of daily settings. The browser suite runs the built site in a fresh context on a temporary loopback server. It advances the session clock to exercise all 48 lesson steps and the daily rotation.
 
 ```sh
 npm install --no-save playwright@1.60.0

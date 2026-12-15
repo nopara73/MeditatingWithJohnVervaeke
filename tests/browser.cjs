@@ -100,7 +100,7 @@ async function main() {
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await text('h1'), 'Feel your belly move');
     assert.equal(await text('#amount'), '2');
-    assert.match(await text('.intro p'), /right palm over your belly button/);
+    assert.match(await text('.intro p'), /both hands, palms down, on your thighs/i);
     const initialInstruction = await text('.intro p');
     assert.match(await text('.setup'), /eyes open.*close and reopen/i);
     assert.equal(await page.locator('#minutes,[data-act="more"],[data-act="less"]').count(), 0);
@@ -139,9 +139,9 @@ async function main() {
     await page.keyboard.press('+');
     assert.equal(await text('#amount'), '2');
     await click('notes');
-    assert.match(await text('.landmarks'), /Sit upright[\s\S]*Feel your belly move/);
+    assert.match(await text('.landmarks'), /Settle into the chair[\s\S]*Feel your belly move/);
     await page.locator('summary').click();
-    assert.match(await text('.script'), /Right palm over your belly button/);
+    assert.match(await text('.script'), /both hands, palms down, on your thighs/i);
     assert.deepEqual(await page.locator('.script time').allTextContents(), [
       '0:00',
       '0:14',
@@ -176,6 +176,8 @@ async function main() {
     await page.keyboard.press('Home');
     assert.equal(await text('#cue'), script[0]);
     await page.keyboard.press('Escape');
+    await page.goto(url + 'start.html');
+    assert.equal(await text('.intro .aim'), script[0]);
     await page.goto(url + 'review.html');
     await find('next').waitFor();
     assert.equal(await text('#cue'), script[0]);
@@ -199,7 +201,7 @@ async function main() {
     await page.evaluate(() => (window.clips = []));
     await click('start');
     await page.waitForFunction(() => window.clips.length > 0);
-    assert.match(await text('#cue'), /Right palm over your belly button/);
+    assert.match(await text('#cue'), /both hands, palms down, on your thighs/i);
     await click('pause');
     const fixed = await text('#elapsed');
     await advance(10);
@@ -212,6 +214,7 @@ async function main() {
     assert.match(await text('#cue'), /close your eyes/i);
     await click('next');
     assert.equal(await text('#cue'), script[2]);
+    assert.match(script[2], /chair support your back/);
     assert.ok(!(await page.locator('#orientation').isVisible()));
     const paused = await state();
     assert.ok(paused.active.elapsed >= 16 && paused.active.elapsed < 29);
@@ -234,7 +237,7 @@ async function main() {
     await modal('close');
     assert.equal(await text('#cue'), script[1]);
     await advance(29);
-    assert.match(await text('#cue'), /right hand move out/);
+    assert.match(await text('#cue'), /belly expand.*settle/i);
     await click('replay');
     assert.equal(await find('pause').getAttribute('aria-label'), 'Resume');
     const beforeSave = await state();
@@ -248,7 +251,8 @@ async function main() {
     assert.equal((await state()).level, 0);
     assert.deepEqual(await state(), beforeSave);
     await page.reload();
-    assert.equal(await text('.intro p'), script[3]);
+    assert.equal(await text('.intro .rest'), script[0]);
+    assert.equal(await text('.intro .aim'), script[3]);
     assert.match(await text('.setup'), /close your eyes when you resume/i);
     await click('inspect');
     await page.keyboard.press('End');
@@ -311,7 +315,7 @@ async function main() {
     assert.doesNotMatch(await text('.script'), /close your eyes|open your eyes/i);
     await modal('close');
     await click('start');
-    assert.match(await text('#cue'), /Right palm over your belly button/);
+    assert.match(await text('#cue'), /both hands, palms down, on your thighs/i);
     assert.equal(await find('replay').count(), 0);
     assert.ok(!(await page.locator('#elapsed').isVisible()));
     await click('settings');
@@ -372,6 +376,8 @@ async function main() {
     for (const id of ['read', 'walk', 'voice', 'stand', 'seated']) await modal('add:' + id);
     await modal('apply');
     assert.equal(await text('#amount'), '38');
+    assert.match(await text('.intro .aim'), /Clear a level path.*Stand beside your chair/);
+    assert.match(await text('.setup'), /Stop beside your chair to read/);
     await click('notes');
     assert.match(
       await text('.landmarks'),
@@ -394,13 +400,29 @@ async function main() {
     assert.equal(await text('#phase'), 'Slow walking');
     await advance(303);
     assert.equal(await text('#phase'), 'Standing movement');
-    await advance(240);
+    await advance(21);
+    assert.match(await text('#cue'), /lift both hands.*lower them to your sides/i);
+    await click('pause');
+    assert.match(await text('#cue'), /arms hang at your sides/);
+    await click('pause');
+    await advance(219);
     assert.equal(await text('#phase'), 'Seated movement');
-    await advance(180);
+    await advance(23);
+    assert.match(await text('#cue'), /Lift your hands.*back on your thighs and rest/);
+    await click('pause');
+    assert.match(await text('#cue'), /palms down, on your thighs/);
+    await click('pause');
+    assert.match(await text('#cue'), /Lift your hands.*back on your thighs and rest/);
+    await advance(13);
+    await click('pause');
+    await click('pause');
+    assert.equal(await text('#phase'), 'Rest between movements');
+    assert.match(await text('#cue'), /palms down, on your thighs/);
+    await advance(144);
     assert.equal(await text('#phase'), 'Two notes');
     await advance(120);
-    assert.equal(await text('#phase'), 'Sit upright');
-    assert.match(await text('#cue'), /Right palm over your belly button/);
+    assert.equal(await text('#phase'), 'Settle into the chair');
+    assert.match(await text('#cue'), /both hands, palms down, on your thighs/i);
     await advance(14);
     assert.match(await text('#cue'), /eyes open/);
     await click('end');
@@ -519,6 +541,8 @@ async function main() {
         { timeout: 120000, polling: 750 },
       );
       await page.context().setOffline(true);
+      await page.goto(url + 'start.html');
+      assert.equal(await text('h1'), 'Watch thoughts pass');
       await page.reload();
       await find('start').waitFor();
       await click('settings');

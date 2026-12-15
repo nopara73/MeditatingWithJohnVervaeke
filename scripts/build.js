@@ -40,7 +40,7 @@ renameSync(path.join(dist, 'course.css'), path.join(dist, css));
 const html = readFileSync(path.join(dist, 'index.html'), 'utf8')
   .replace('./learn.js', './' + folder + '/learn.js')
   .replace('./course.css', './' + css);
-for (const name of ['index.html', 'course.html', 'daily.html', 'review.html'])
+for (const name of ['index.html', 'course.html', 'daily.html', 'review.html', 'start.html'])
   writeFileSync(path.join(dist, name), html);
 const list = inventory();
 writeFileSync(

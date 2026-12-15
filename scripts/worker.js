@@ -81,6 +81,24 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET' || !req.url.startsWith(scope) || req.headers.has('range')) return;
   const path = new URL(req.url).pathname.slice(new URL(scope).pathname.length) || 'index.html';
   if (!shell.includes(path) && !voices.includes(path)) return;
+  // A shared start link should open the current lesson even when another
+  // tab is keeping an older offline version alive. Fall back to its own
+  // matching shell and recordings when the network is unavailable.
+  if (path === 'start.html' && req.mode === 'navigate') {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(current);
+        try {
+          const response = await fetch(req, { cache: 'no-cache' });
+          if (response.ok) return response;
+          return (await cache.match(url(path))) || response;
+        } catch {
+          return (await cache.match(url(path))) || Response.error();
+        }
+      })(),
+    );
+    return;
+  }
   event.respondWith(
     caches.open(current).then(async (cache) => (await cache.match(url(path))) || fetch(req)),
   );

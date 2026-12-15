@@ -9,7 +9,7 @@ export const additions = [
     title: 'Slow walking',
     minutes: 5,
     intro:
-      'Clear a short, level path beside your chair. Keep your eyes open and your arms loose. Shift your weight side to side, then walk back and forth, right foot first. Stop before turning.',
+      'Clear space for three small steps beside your chair. Keep your eyes on the path. Walk out, stop, turn with small steps and walk back. Stop by your chair before reading the screen.',
     demos: [
       [82, 86, 'First steps'],
       [84, 128, 'Turning'],
@@ -32,7 +32,7 @@ export const additions = [
     title: 'Standing movement',
     minutes: 4,
     intro:
-      'Stand near a chair with your eyes open, feet hip width apart and knees soft. Move your palms together and apart. Rest them on your belly before turning gently from the hips.',
+      'Stand beside the chair with your eyes open. Each time you lift your hands, lower them to your sides in the same movement. Rest between movements. Let your arms swing loosely as you turn.',
     demos: [
       [55, 166, 'Standing posture'],
       [55, 430, 'Opening and closing'],
@@ -42,7 +42,8 @@ export const additions = [
       [0, 'standStart'],
       [26, 'standBall'],
       [53, 'standOpen'],
-      [86, 'position'],
+      [77, 'standOpen'],
+      [100, 'position'],
       [118, 'standTurn'],
       [161, 'standFlow'],
       [192, 'standEnd'],
@@ -54,14 +55,15 @@ export const additions = [
     title: 'Seated movement',
     minutes: 3,
     intro:
-      'Sit upright on a chair with both feet flat and eyes open. Move your palms apart to shoulder width, then bring them back together. Lower your hands to your thighs.',
+      'Sit back with eyes open. At each movement cue, lift your hands just above your thighs, move them apart and together, then rest them on your thighs.',
     demos: [
       [65, 356, 'Hand movements'],
       [65, 761, 'Full demonstration'],
     ],
     cues: [
       [0, 'sitMove'],
-      [31, 'sitOpen'],
+      [24, 'sitOpen'],
+      [48, 'sitOpen'],
       [72, 'sitSweep'],
       [103, 'sitStill'],
       [143, 'sitSink'],
@@ -225,7 +227,7 @@ export const cycle = [
     source: [36, 1072],
     end: 'bridge',
     aim: 'As you breathe in, wish everyone well. As you breathe out, notice the pause between thoughts.',
-    why: 'Let your breathing stay natural. If you lose the rhythm, feel one full breath under your right hand. Return to the wish on the next breath in.',
+    why: 'Let the breath set the pace. If you lose track, follow one breath at your belly. Return to the wish on the next breath in.',
     cues: alternate,
   },
   {
@@ -233,7 +235,7 @@ export const cycle = [
     title: 'Catch the first hint',
     source: [31, 655],
     end: 'intention',
-    aim: 'During the sit, feel the pressure of your left hand on your thigh. Later, notice the first hint of a new thought.',
+    aim: 'Notice the weight of your left hand resting on your thigh. Later, notice the first hint of a new thought.',
     why: 'When the thought count stops, listen for the moment before words form. If you drift, feel one breath at your belly.',
     cues: [
       [339, 'senseA'],
@@ -272,7 +274,7 @@ export const cycle = [
     title: 'Follow the rhythm',
     source: [36, 559],
     end: 'action',
-    aim: 'Feel your hand move out as you wish everyone well. As it moves back, notice the pause between thoughts.',
+    aim: 'As your belly expands, wish everyone well. As it settles, notice the pause between thoughts.',
     why: 'Keep the same direction on every breath. If you lose track, follow one breath at your belly and resume the wish on the next breath in.',
     cues: [
       ...alternate.filter(([at]) => at < 660),
@@ -287,7 +289,7 @@ export const cycle = [
     source: [16, 756],
     end: 'intention',
     aim: 'Ask “Who am I?” Hear the first answer once. Feel one full breath at your belly, then ask again.',
-    why: 'Wait for the answer as you follow the movement of your right palm. If you start explaining, finish the current word and return to your belly.',
+    why: 'Follow the movement of your belly as you wait. If you start explaining, finish the current word and return to your breathing.',
     cues: inquiry,
   },
 ];
@@ -304,7 +306,7 @@ export function dailyLesson(raw) {
       day,
       title: 'A short return',
       minutes: 5,
-      aim: 'Rest your right palm over your belly button. Compare how far your hand moves on two breaths.',
+      aim: 'Let the chair take your weight. Notice the pace of two breaths as your belly settles each time.',
       why: 'A short sit keeps the habit going on a busy day. Your usual length and optional exercises will return next time.',
       hint: cues.bridge,
       source: source([1, 2214]),
@@ -333,7 +335,7 @@ export function dailyLesson(raw) {
     }
     sequence.push([transition, 'sitDown']);
   }
-  section(offset, 'Find your balance');
+  section(offset, 'Settle into the chair');
   section(offset + root.find(([, key]) => key === 'scanA')[0], 'Scan down three lines');
   section(offset + settle.find(([, key]) => key === 'rhythm')[0], 'Follow your belly');
   sequence.push([offset, 'arrive']);
@@ -379,7 +381,7 @@ export function dailyLesson(raw) {
           title: 'Hold both in view',
           source: source([36, 881]),
           aim: 'Wish everyone well as you breathe in. As you breathe out, notice how much of that wish remains in the pause.',
-          why: 'Keep the direction fixed. At the last cue, return to the wish on the inbreath and the pause on the outbreath.',
+          why: 'Keep breathing naturally. If the wish fades on the breath out, notice that. Begin again on the next breath in.',
         }
       : {}),
     reading: reading ? { start: offset - reading.minutes * 60, pair: readings[day] } : null,

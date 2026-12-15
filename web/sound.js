@@ -1,3 +1,4 @@
+import { restOnResume } from './protocol.js';
 import { recording } from './media.js';
 
 // Audio runs locally. The browser clock can schedule cues even if rendering is throttled.
@@ -107,9 +108,14 @@ export class SessionSound {
     source.buffer = audio;
     source.connect(this.bus.output);
     const start = Math.max(at, this.ctx.currentTime);
-    const offset = replay ? Math.max(0, start - at) : 0;
-    if (offset >= audio.duration || start >= cutoff) return;
-    source.start(start, offset);
+    // Restart an interrupted sentence from the beginning only if it fits.
+    // Never resume on half a word, or cut off the instruction to lower the arms.
+    if (replay && start - at >= audio.duration) return;
+    if (start + audio.duration > cutoff) {
+      if (!replay) this.report('missing');
+      return;
+    }
+    source.start(start, 0);
     source.stop(cutoff);
     this.bus.sources.push(source);
   }
@@ -165,12 +171,20 @@ export class SessionSound {
         once('last', () => this.bell(Math.max(now, this.base + plan.total), true));
     }
     if (!voice) return;
-    plan.track.forEach(({ key, at }, i) => {
+    plan.track.forEach(({ key, at, movement }, i) => {
       const start = at + (at === 0 && ring ? 1.25 : 0.12);
-      const end = (plan.track[i + 1]?.at ?? plan.total) - 0.25;
+      const next = plan.track[i + 1]?.at ?? plan.total;
+      if (replay && elapsed >= at && restOnResume(plan, elapsed, i)) return;
+      const end = next - 0.25;
       if (start > elapsed + 95 || elapsed >= end || (!replay && start < elapsed - 1.5)) return;
       once('c' + i, () =>
-        this.speak(prefs.voice, key, this.base + start, this.base + end, replay && elapsed > start),
+        this.speak(
+          prefs.voice,
+          key,
+          this.base + start,
+          this.base + end,
+          !movement && replay && elapsed > start,
+        ),
       );
     });
   }
