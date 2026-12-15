@@ -102,6 +102,7 @@ async function main() {
     assert.equal(await text('#amount'), '2');
     assert.match(await text('.intro p'), /right palm over your belly button/);
     const initialInstruction = await text('.intro p');
+    assert.match(await text('.setup'), /eyes open.*close and reopen/i);
     assert.equal(await page.locator('#minutes,[data-act="more"],[data-act="less"]').count(), 0);
     assert.match(await text('.passes [aria-current]'), /Learn/);
     assert.doesNotMatch(
@@ -144,13 +145,53 @@ async function main() {
     assert.deepEqual(await page.locator('.script time').allTextContents(), [
       '0:00',
       '0:14',
-      '0:30',
-      '0:56',
-      '1:23',
+      '0:29',
+      '0:44',
+      '1:05',
+      '1:27',
       '1:50',
     ]);
+    const script = await page.locator('.script li span').allTextContents();
     await modal('close');
+
+    // Reading the whole script is not a completed practice, even after a long pause.
+    const untouched = await state();
+    await click('inspect');
+    assert.ok(await find('previous').isDisabled());
+    assert.equal(await text('#cue'), script[0]);
+    await click('next');
+    assert.equal(await text('#cue-time'), '0:14');
+    assert.match(await text('#cue'), /close your eyes/i);
+    await click('replay');
+    await page.waitForFunction(() => window.clips.length > 0);
+    await page.keyboard.press('ArrowLeft');
+    for (let i = 1; i < script.length; i++) {
+      await page.keyboard.press('ArrowRight');
+      assert.equal(await text('#cue'), script[i]);
+    }
+    assert.ok(await find('next').isDisabled());
+    assert.match(await text('#cue'), /open your eyes/i);
+    await advance(150);
+    assert.deepEqual(await state(), untouched);
+    await page.keyboard.press('Home');
+    assert.equal(await text('#cue'), script[0]);
+    await page.keyboard.press('Escape');
+    await page.goto(url + 'review.html');
+    await find('next').waitFor();
+    assert.equal(await text('#cue'), script[0]);
+    assert.deepEqual(await state(), untouched);
+    await click('back');
     await click('audio');
+    await page.locator('#volume').fill('0');
+    await modal('close');
+    assert.match(await text('.setup'), /eyes open.*screen/i);
+    await click('inspect');
+    await click('next');
+    assert.match(await text('#cue'), /eyes open/i);
+    assert.equal(await find('replay').count(), 0);
+    await click('back');
+    await click('audio');
+    await page.locator('#volume').fill('80');
     await modal('voice:cedar');
     await page.waitForFunction(() => window.clips.length > 0);
     await modal('voice:willow');
@@ -167,16 +208,52 @@ async function main() {
     assert.equal(await page.locator('#elapsed').isVisible(), false);
     await click('clock');
     await click('pause');
-    await advance(31);
+    await advance(16);
+    assert.match(await text('#cue'), /close your eyes/i);
+    await click('next');
+    assert.equal(await text('#cue'), script[2]);
+    assert.ok(!(await page.locator('#orientation').isVisible()));
+    const paused = await state();
+    assert.ok(paused.active.elapsed >= 16 && paused.active.elapsed < 29);
+    await page.keyboard.press('End');
+    assert.equal(await text('#cue'), script.at(-1));
+    assert.ok(await find('next').isDisabled());
+    await advance(250);
+    await click('previous');
+    assert.equal(await text('#cue'), script.at(-2));
+    assert.deepEqual(await state(), paused);
+    await click('back');
+    assert.equal(await text('#cue'), script[1]);
+    assert.equal(await find('pause').getAttribute('aria-label'), 'Pause');
+    await click('settings');
+    await modal('mode:silent');
+    await modal('close');
+    assert.match(await text('#cue'), /eyes open/i);
+    await click('settings');
+    await modal('mode:voice');
+    await modal('close');
+    assert.equal(await text('#cue'), script[1]);
+    await advance(29);
     assert.match(await text('#cue'), /right hand move out/);
     await click('replay');
     assert.equal(await find('pause').getAttribute('aria-label'), 'Resume');
+    const beforeSave = await state();
+    await click('next');
+    await page.keyboard.press('Escape');
+    assert.equal(await find('pause').getAttribute('aria-label'), 'Resume');
+    await click('next');
     await click('end');
     await modal('save');
     assert.match(await find('start').innerText(), /Resume/);
     assert.equal((await state()).level, 0);
-    assert.ok((await state()).active.elapsed >= 14);
+    assert.deepEqual(await state(), beforeSave);
     await page.reload();
+    assert.equal(await text('.intro p'), script[3]);
+    assert.match(await text('.setup'), /close your eyes when you resume/i);
+    await click('inspect');
+    await page.keyboard.press('End');
+    await click('back');
+    assert.deepEqual(await state(), beforeSave);
     await click('start');
     await finish();
     assert.match(await text('h1'), /feel one full breath/);
@@ -228,6 +305,10 @@ async function main() {
     await click('settings');
     await modal('mode:bells');
     await modal('toggle:clock');
+    await modal('close');
+    await click('notes');
+    await page.locator('.sheet summary').click();
+    assert.doesNotMatch(await text('.script'), /close your eyes|open your eyes/i);
     await modal('close');
     await click('start');
     assert.match(await text('#cue'), /Right palm over your belly button/);
@@ -299,6 +380,18 @@ async function main() {
     await modal('close');
     await click('start');
     assert.match(await text('#cue'), /eyes open/);
+    const controls = await find('next').boundingBox();
+    await click('next');
+    await page.keyboard.press('End');
+    assert.match(await text('#passage'), /loudest/);
+    assert.ok(Math.abs((await find('next').boundingBox()).y - controls.y) < 6);
+    for (let i = 0; i < 6; i++) await click('previous');
+    assert.match(await text('#passage'), /sparrow/);
+    assert.doesNotMatch(await text('#cue'), /open your eyes/i);
+    await click('previous');
+    assert.ok(!(await page.locator('#passage').isVisible()));
+    await click('back');
+    assert.equal(await text('#phase'), 'Slow walking');
     await advance(303);
     assert.equal(await text('#phase'), 'Standing movement');
     await advance(240);
@@ -306,7 +399,10 @@ async function main() {
     await advance(180);
     assert.equal(await text('#phase'), 'Two notes');
     await advance(120);
-    assert.match(await text('#phase'), /balance/);
+    assert.equal(await text('#phase'), 'Sit upright');
+    assert.match(await text('#cue'), /Right palm over your belly button/);
+    await advance(14);
+    assert.match(await text('#cue'), /eyes open/);
     await click('end');
     await modal('save');
     await page.reload();
@@ -372,7 +468,7 @@ async function main() {
     await page.reload();
     assert.equal(await text('h1'), 'Daily practice');
     await click('start');
-    assert.match(await text('#cue'), /how much of the pause/);
+    assert.match(await text('#cue'), /notice if you still sense the pause/);
     await finish();
     await click('ready');
     assert.equal((await state()).level, 48);
@@ -394,6 +490,11 @@ async function main() {
     await modal('duration:20');
     await modal('apply');
     assert.equal(await text('h1'), 'Hold both in view');
+    await click('inspect');
+    await click('next');
+    await page.keyboard.press('End');
+    await click('back');
+    assert.deepEqual(await state(), beforePreview);
     await click('start');
     await advance(1202);
     await click('ready');
@@ -444,6 +545,40 @@ async function main() {
         true,
       );
       console.log('Offline reload and playback passed');
+    }
+    if (!external && engine === 'chromium') {
+      const shared = await browser.newContext({ serviceWorkers: 'block' });
+      const timer = await shared.newPage();
+      const reader = await shared.newPage();
+      await timer.goto(url);
+      await timer.locator('[data-act="start"]').click();
+      await timer.locator('[data-act="pause"]').click();
+      await reader.goto(url + 'review.html');
+      await reader.locator('[data-act="next"]').click();
+      await timer.locator('[data-act="pause"]').click();
+      await timer.locator('[data-act="pause"]').click();
+      await reader.keyboard.press('End');
+      assert.match(await reader.locator('#cue').innerText(), /open your eyes/i);
+      await reader.locator('#return').click();
+      assert.match(await reader.locator('[data-act="start"]').innerText(), /Resume/);
+      await shared.close();
+      // If the closing instruction is missing, don't send the learner into
+      // silence with eyes shut. The preference should survive the outage.
+      const offline = await browser.newPage({ serviceWorkers: 'block' });
+      offline.on('pageerror', (e) => errors.push(e.message));
+      await offline.route('**/willow/leave.mp3', (route) => route.abort());
+      await offline.goto(url);
+      await offline.locator('[data-act="start"]').click();
+      await offline.locator('#orientation:visible').waitFor();
+      assert.match(await offline.locator('#orientation').innerText(), /audio unavailable.*eyes open/i);
+      await offline.locator('[data-act="next"]').click();
+      assert.match(await offline.locator('#cue').innerText(), /eyes open/i);
+      assert.equal(await offline.locator('[data-act="replay"]').isVisible(), false);
+      const saved = await offline.evaluate(() => JSON.parse(localStorage.getItem('mw-jv:course:3')));
+      assert.equal(saved.prefs.guide, 'voice');
+      assert.equal(saved.level, 0);
+      await offline.close();
+      console.log('Unavailable reopening cue fell back to on-screen prompts');
     }
     assert.deepEqual(errors, []);
     console.log('OK', engine, url);

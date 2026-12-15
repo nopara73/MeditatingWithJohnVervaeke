@@ -9,7 +9,7 @@ export const additions = [
     title: 'Slow walking',
     minutes: 5,
     intro:
-      'Stand beside a chair on a clear, level path. Shift your weight to your left foot. Step with your right heel first. At the end of the path, turn with small steps.',
+      'Clear a short, level path beside your chair. Keep your eyes open and your arms loose. Shift your weight side to side, then walk back and forth, right foot first. Stop before turning.',
     demos: [
       [82, 86, 'First steps'],
       [84, 128, 'Turning'],
@@ -32,7 +32,7 @@ export const additions = [
     title: 'Standing movement',
     minutes: 4,
     intro:
-      'Stand with your feet hip width apart and your knees soft. Hold your palms facing each other, then turn gently to the left and right from your hips.',
+      'Stand near a chair with your eyes open, feet hip width apart and knees soft. Move your palms together and apart. Rest them on your belly before turning gently from the hips.',
     demos: [
       [55, 166, 'Standing posture'],
       [55, 430, 'Opening and closing'],
@@ -54,7 +54,7 @@ export const additions = [
     title: 'Seated movement',
     minutes: 3,
     intro:
-      'Sit upright on a chair with both feet flat. Move your palms apart to shoulder width, then bring them back together. Lower your hands to your thighs.',
+      'Sit upright on a chair with both feet flat and eyes open. Move your palms apart to shoulder width, then bring them back together. Lower your hands to your thighs.',
     demos: [
       [65, 356, 'Hand movements'],
       [65, 761, 'Full demonstration'],
@@ -72,7 +72,7 @@ export const additions = [
     title: 'Two notes',
     minutes: 2,
     intro:
-      'Sing a low “Om” on one outbreath. Take a quiet breath, then sing “One” a little higher. Continue with one quiet breath between sounds.',
+      'Sit with your eyes open. Sing one short, low “Om” and wait. At the cue, sing “One” a little higher. When asked to alternate, leave one quiet breath between sounds.',
     demos: [[74, 352, 'Hear John chant']],
     cues: [
       [0, 'toneStart'],
@@ -233,7 +233,7 @@ export const cycle = [
     title: 'Catch the first hint',
     source: [31, 655],
     end: 'intention',
-    aim: 'Start with the pressure of your left hand on your thigh. Later, notice the first hint of a new thought.',
+    aim: 'During the sit, feel the pressure of your left hand on your thigh. Later, notice the first hint of a new thought.',
     why: 'When the thought count stops, listen for the moment before words form. If you drift, feel one breath at your belly.',
     cues: [
       [339, 'senseA'],
@@ -351,7 +351,8 @@ export function dailyLesson(raw) {
     : item.cues;
   section(stamp(focus[0][0]), item.key === 'combine' ? 'Widen your concern' : item.title);
   if (item.key === 'combine') {
-    section(stamp(470), 'Notice the gap');
+    section(stamp(470), 'Count new thoughts');
+    section(stamp(516), 'Notice the pause');
     section(stamp(563), 'Change direction');
     if (overlap) section(stamp(700), 'Hold both in view');
   }

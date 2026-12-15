@@ -31,27 +31,27 @@ export function makePlan(step, routine) {
   return planFor(describe(step, routine));
 }
 
+const headings = {
+  breathA: 'Feel your belly move',
+  scanA: 'Scan down three lines',
+  rhythm: 'Widen your attention',
+  tallyA: 'Count full breaths',
+  soft: 'Compare two breaths',
+  selfA: 'Wish yourself well',
+  closeA: 'Picture a friend',
+  strangerA: 'Picture a passerby',
+  frictionA: 'After a disagreement',
+  everyoneA: 'Wish everyone well',
+  changeA: 'Listen to a thought',
+  investigate: 'Listen to a thought',
+  passA: 'Count new thoughts',
+  spaceA: 'Notice the pause',
+};
 // Build the guide and the player's current instruction from the same cues.
 // The reduced pass keeps the same landmarks even when a reminder is omitted.
 function lessonSections(lesson, track) {
   if (lesson.sections) return lesson.sections;
   if (lesson.previous) return [{ start: 0, title: lesson.title }];
-  const headings = {
-    breathA: 'Feel your belly move',
-    scanA: 'Scan down three lines',
-    rhythm: 'Widen your attention',
-    tallyA: 'Count full breaths',
-    soft: 'Compare two breaths',
-    selfA: 'Wish yourself well',
-    closeA: 'Picture a friend',
-    strangerA: 'Picture a passerby',
-    frictionA: 'After a disagreement',
-    everyoneA: 'Wish everyone well',
-    changeA: 'Listen to a thought',
-    investigate: 'Listen to a thought',
-    passA: 'Count new thoughts',
-    spaceA: 'Notice the pause',
-  };
   const sections = [{ start: 0, title: lesson.index < 3 ? 'Sit upright' : 'Find your balance' }];
   for (const { at, key } of track) {
     if (at > lesson.focusAt) break;
@@ -60,22 +60,113 @@ function lessonSections(lesson, track) {
   }
   return sections;
 }
-export function planFor(lesson) {
+export const hasVoice = (prefs) => prefs.guide === 'voice' && prefs.volume > 0;
+
+// A learner reading the prompts needs to see the next one. The exercise,
+// timestamps and cue IDs stay the same when the audio setting changes.
+const screenText = {
+  settle:
+    'Keep your eyes open. Breathe naturally. Rest your gaze on the words and follow each new instruction.',
+  leave: 'Rest both hands on your thighs. Look up from the screen and slowly look around the room.',
+  readStart: 'Rest both hands on your thighs. Read the three lines on screen aloud, slowly.',
+  walkStart:
+    'Stand beside your chair facing a clear path. Keep your eyes open. Stop walking before reading each cue.',
+};
+export function planFor(lesson, prefs = defaults) {
   const total = lesson.minutes * 60;
   const schedule = [...lesson.sequence];
   if (schedule[0][0] !== 0) schedule.unshift([0, 'arrive']);
   if (!lesson.reading) schedule.push([total - 10, 'leave']);
+  const spoken = hasVoice(prefs);
   const track = schedule
     .filter(([, , mode]) => !lesson.light || mode !== 'learn')
-    .map(([at, key]) => ({ at, key, text: cues[key] }))
-    .sort((a, b) => a.at - b.at);
+    .sort(([a], [b]) => a - b)
+    .map(([at, key]) => ({ at, key, text: spoken ? cues[key] : (screenText[key] ?? cues[key]) }));
   const sections = lessonSections(lesson, track);
-  return { total, track, sections, reading: lesson.reading, phases: [{ start: 0 }] };
+  const sitStart = track.find((c) => c.key === 'settle').at;
+  const sitEnd = lesson.reading?.start ?? total - 10;
+  return {
+    total,
+    track,
+    sections,
+    spoken,
+    sitStart,
+    sitEnd,
+    reading: lesson.reading,
+    phases: [{ start: 0 }],
+  };
 }
 export function instructionAt(plan, t) {
   const cue = plan.track[cueAt(plan, t)];
   const section = plan.sections.findLast((s) => s.start <= t);
-  return { title: section.title, text: cue.text };
+  const title =
+    {
+      arrive: 'Sit upright',
+      settle: 'Settle in',
+      welcome: 'Relax your shoulders',
+      sitDown: 'Take a seat',
+      release: 'Relax your jaw',
+      ground: 'Feel the chair and floor',
+      recall: 'Return to your belly',
+      reset: 'Return to your belly',
+      steady: 'Follow one breath',
+      quiet: 'Follow your breathing',
+      askE: 'Return to your belly',
+      frictionC: 'Return to your belly',
+      everyoneA: 'Include your street',
+      everyoneB: 'Include your whole town',
+      wider: 'Include everyone',
+      passB: 'Count new thoughts',
+      room: 'Include the next street',
+      roles: 'Picture a passerby',
+      closeC: 'Picture a friend',
+      frictionB: 'After a disagreement',
+      strangerB: 'Picture a passerby',
+      strangerC: 'Picture a passerby',
+      before: 'Catch the first hint',
+      bridge: 'In your next conversation',
+      listen: 'In your next conversation',
+      use: 'When you pick up a cup',
+      intention: 'When you reach for your phone',
+      help: 'When someone helps you',
+      action: 'At the next doorway',
+      leave: 'Finish the sit',
+      readEnd: 'Finish the reading',
+    }[cue.key] ??
+    headings[cue.key] ??
+    section.title;
+  return { title, text: cue.text, key: cue.key };
+}
+
+// Derive the setup from the actual timeline, including a saved session with
+// optional movement before the sit and reading after it.
+export function setup(plan, t = 0) {
+  const { track, spoken, reading } = plan;
+  if (t >= plan.total - 10) return 'Eyes open. Stay seated until the timer ends.';
+  if (reading && t >= reading.start) return 'Keep your eyes open. Follow the passage on screen.';
+  if (t < plan.sitStart) {
+    const start = track.findLast(
+      (c) =>
+        c.at <= t &&
+        ['walkStart', 'standStart', 'sitDown', 'sitMove', 'toneStart', 'arrive'].includes(c.key),
+    );
+    if (start?.key === 'walkStart')
+      return spoken
+        ? 'Clear a level path beside your chair. Keep your eyes open as you walk.'
+        : 'Keep your eyes on the path. Stop beside the screen to read each new cue.';
+    if (start?.key === 'standStart')
+      return 'Stand next to your chair. Keep your eyes open throughout the movement.';
+    if (start && start.key !== 'arrive')
+      return spoken
+        ? 'Sit on a chair. Keep your eyes open until the voice asks you to close them.'
+        : 'Sit on a chair. Keep your eyes open to follow the screen.';
+    return spoken
+      ? 'Start with your eyes open. The voice will tell you when to close and reopen them.'
+      : 'Keep your eyes open and follow the instructions on screen.';
+  }
+  return spoken
+    ? 'Close your eyes when you resume. Keep them closed until the voice asks you to open them.'
+    : 'Keep your eyes open and follow the instructions on screen.';
 }
 export function cueAt(plan, t) {
   return plan.track.findLastIndex((c) => c.at <= t);

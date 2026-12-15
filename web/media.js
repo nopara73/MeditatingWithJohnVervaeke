@@ -38,6 +38,7 @@ export class MediaSound {
     this.schedule(plan, prefs, elapsed);
   }
   schedule(plan, prefs, elapsed) {
+    if (!prefs.volume || prefs.guide === 'silent') return;
     const phase = plan.phases.findLast((s) => s.start <= elapsed);
     if (phase !== this.phase) {
       this.phase = phase;
@@ -57,6 +58,7 @@ export class MediaSound {
   }
   complete(prefs) {
     this.clear();
+    if (!prefs.volume) return;
     if (prefs.guide === 'bells' || (prefs.guide === 'voice' && prefs.bells))
       this.play(this.bell, 'bell');
   }

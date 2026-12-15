@@ -3,7 +3,17 @@ import { renderDial } from './dial.js';
 import { totals, titleFor, currentLesson } from './course-state.js';
 import { source } from './curriculum.js';
 import { cycle, additions, durations, dailyLesson } from './routine.js';
-import { planFor, instructionAt, describe, course, voiceNames, modes, steps, fmt } from './protocol.js';
+import {
+  planFor,
+  instructionAt,
+  setup,
+  describe,
+  course,
+  voiceNames,
+  modes,
+  steps,
+  fmt,
+} from './protocol.js';
 
 const btn = (act, title, glyph, style = 'round', size = 20) =>
   `<button type="button" class="${style}" data-act="${act}" aria-label="${title}" title="${title}">${i(glyph, size)}</button>`;
@@ -80,8 +90,10 @@ export function home(state, l) {
   const { prefs, active } = state;
   const reviewing = l.step < state.level;
   const remaining = active ? Math.ceil(l.minutes * 60 - active.elapsed) : 0;
-  const resume = active ? instructionAt(planFor(l), active.elapsed) : null;
+  const plan = planFor(l, prefs);
+  const resume = active ? instructionAt(plan, active.elapsed) : null;
   const prep = l.enabled?.[0];
+  const seated = active && active.elapsed >= plan.sitStart && active.elapsed < plan.sitEnd;
   const subtitle = active ? 'Paused' : reviewing ? 'Review' : l.chapter;
   const action = active
     ? 'Resume session'
@@ -104,7 +116,9 @@ export function home(state, l) {
         : `<div class="eyeline">${active && l.daily ? 'Paused' : l.daily ? dailyLabel(l) : 'Lesson ' + l.number + ' of ' + course.length + '<span></span>' + subtitle}</div>`
     }
     <h1>${resume?.title ?? l.title}</h1>
-    <p>${resume?.text ?? l.aim}</p>
+    <p>${resume?.key === 'settle' ? 'Breathe naturally. Keep your shoulders relaxed.' : (resume?.text ?? l.aim)}</p>
+    ${seated ? '<p>Feet flat on the floor. Left palm on your left thigh, right palm over your belly button.</p>' : ''}
+    <p class="setup">${setup(plan, active?.elapsed)}</p>
   </div>
   <section class="instrument" aria-label="Session duration">
    ${timer(active ? `<strong class="clock">${fmt(remaining)}</strong><div class="unit">Remaining</div>` : `<strong class="value" id="amount">${l.minutes}</strong><div class="unit">Minutes</div>`)}
@@ -112,28 +126,50 @@ export function home(state, l) {
   </section>
   <div class="actions">
     <button class="primary" data-act="start">${i('play', 19)}${action}</button>
-    ${active ? '<button class="flat muted" data-act="discard">Discard paused session</button>' : reviewing ? '<button class="flat muted" data-act="current">Return to ' + back + '</button>' : guide(prefs, l.light || l.sparse)}
+    <div class="secondary">
+      ${guide(prefs, l.light || l.sparse)}
+      <button class="flat inspect" data-act="inspect">${i('list', 17)}Review instructions</button>
+    </div>
+    ${active ? '<button class="flat muted" data-act="discard">Discard paused session</button>' : reviewing ? '<button class="flat muted" data-act="current">Return to ' + back + '</button>' : ''}
   </div>
  </main>`
   );
 }
-export function player(state, lesson) {
+export function player(state, lesson, reviewOnly = false) {
   const { prefs } = state;
+  const back = lesson.daily ? 'Back to practice' : 'Back to lesson';
   return (
-    header(true) +
+    (reviewOnly
+      ? `<header>${brand}${btn('back', 'Close review', 'x', 'round bare')}</header>`
+      : header(true)) +
     `<main class="playing">
-   <div class="intro">${label(lesson, lesson.step < state.level)}
+   <div class="intro">
+    <div id="lesson-label">${label(lesson, lesson.step < state.level)}</div>
+    <div id="review-label" class="eyeline" hidden>Instruction review<span></span>${reviewOnly ? 'Untimed' : 'Session paused'}</div>
     <h1 id="phase">${lesson.title}</h1>
    </div>
-   ${timer(`<div id="elapsed" role="timer" class="clock" ${prefs.clock ? '' : 'hidden'}></div>
-      <div class="unit" id="remaining" ${prefs.clock ? '' : 'hidden'}>Remaining</div>
-      <div id="no-time" ${prefs.clock ? 'hidden' : ''}><img src="./assets/mark.svg" width="54" alt=""></div>`)}
-   <div id="passage" hidden></div>
-   <div class="words"><p id="cue" aria-live="polite" aria-atomic="true"></p></div>
+   <div class="focus-area">
+   ${timer(`<div id="elapsed" role="timer" class="clock"></div>
+      <div class="unit" id="remaining">Remaining</div>
+      <div id="no-time" hidden><img src="./assets/mark.svg" width="54" alt=""></div>
+      <div id="cue-time" class="clock" hidden></div>
+      <div class="unit cue-unit" hidden>Cue time</div>`)}
+    <div id="passage" hidden></div>
+   </div>
+   <div class="stepper" role="group" aria-label="Review instructions">
+     ${btn('previous', 'Previous instruction', 'chevron-right', 'round', 19)}
+     <span id="position"></span>
+     ${btn('next', 'Next instruction', 'chevron-right', 'round', 19)}
+   </div>
+   <div class="words" aria-live="polite" aria-atomic="true">
+     <p id="cue"></p>
+     <p id="orientation" hidden></p>
+   </div>
    <div class="player-actions">
-     ${btn('replay', 'Repeat current cue', 'rotate-ccw', 'round bare', 21)}
+     ${btn('replay', 'Repeat current instruction', 'rotate-ccw', 'round bare', 21)}
      ${btn('pause', 'Pause', 'pause', 'round pause', 24)}
-     ${btn('clock', prefs.clock ? 'Hide timer' : 'Show timer', prefs.clock ? 'eye' : 'eye-off', 'round bare', 21)}
+     ${btn('clock', prefs.clock ? 'Hide timer' : 'Show timer', 'timer', 'round bare', 21)}
+     <button class="primary" data-act="back" id="return" hidden>${back}</button>
    </div>
    <div class="timebar"><div id="fill"></div></div>
   </main>`
@@ -233,8 +269,8 @@ export function options(prefs, compact = false) {
      ${btn('preview', 'Preview voice', 'play', 'round', 17)}</div>
      <p class="note">The cues use a synthesized voice. John’s original teaching is linked in the lesson guide.</p>`
          : guide === 'bells'
-           ? '<p class="note">A bell at the start and end. Instructions stay on screen.</p>'
-           : '<p class="note">Instructions stay on screen with all audio off.</p>'
+           ? '<p class="note">A bell at the start and end. Keep your eyes open to follow the words on screen.</p>'
+           : '<p class="note">All audio is off. Keep your eyes open to follow the words on screen.</p>'
      }
      ${guide !== 'silent' ? `<label class="volume"><span>Volume <output>${volume}%</output></span><input type="range" id="volume" value="${volume}" min="0" max="100"></label>` : ''}
      ${guide === 'voice' ? toggle('bells', 'Start and end bells', prefs.bells) : ''}
@@ -362,8 +398,8 @@ export function routinePanel(r) {
     </div>`,
   );
 }
-export function notes(l, busy) {
-  const plan = planFor(l);
+export function notes(l, busy, prefs) {
+  const plan = planFor(l, prefs);
   const sequence = plan.track
     .map((c) => `<li><time>${fmt(c.at)}</time><span>${c.text}</span></li>`)
     .join('');
@@ -382,6 +418,13 @@ export function notes(l, busy) {
    <div class="eyeline">${l.daily ? dailyLabel(l) : 'Lesson ' + l.number + ' · ' + l.stage} · ${l.minutes} min</div>
    <h3>${l.title}</h3><p>${l.aim}</p>
    <p>${l.why}</p>
+   <div class="lesson-prep">
+     <h3>Getting ready</h3>
+     <p>${setup(plan)}</p>
+     ${l.key !== 'breath' ? '<p>For the sit, put both feet flat on the floor. Rest your left palm on your left thigh and your right palm lightly over your belly button.</p>' : ''}
+     <p>Breathe at your usual pace. Between cues, continue the last exercise. When a movement ends, stay still until the next prompt.</p>
+     <p>If you lose your place during the sit, feel your hand move with each breath until the next instruction.</p>
+   </div>
    ${sections}
    <details><summary>${i('audio-lines', 17)}Preview the prompts ${i('chevron-down', 17)}</summary>
      <ol class="script">${sequence}</ol></details>
@@ -414,6 +457,7 @@ export function about(lesson) {
     <p>After the lessons, a rotation of seven sits begins at 15 minutes. You can add time, movement, two sung notes and reading. The schedule follows your progress, so you can always pick up where you left off.</p>
     <p>John starts with the movement of the abdomen. This adaptation uses the right palm over the belly button as a consistent point of contact. The scripts, pacing, short readings and synthetic voices were created for this app.</p>
     ${link(source([1, 923]), 'John on following the breath')}
+    ${link(source([1, 1224]), 'John closes his eyes for the sit')}
     ${link(lesson.source, 'Watch the current lesson')}
     ${link(source([1, 2214]), 'How long to sit')}
     ${link(source([5, 1287]), 'When to add time')}

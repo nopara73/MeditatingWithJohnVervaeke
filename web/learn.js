@@ -1,4 +1,4 @@
-import { planFor, instructionAt, cueAt, fmt, steps } from './protocol.js';
+import { planFor, instructionAt, cueAt, fmt, steps, setup } from './protocol.js';
 import {
   currentLesson,
   readState,
@@ -20,7 +20,6 @@ import {
   progress,
   notes,
   about,
-  guide,
 } from './screens.js';
 import { icon } from './icons.js';
 import { SessionSound } from './sound.js';
@@ -39,17 +38,31 @@ let state = preview ? { ...restore({ level: steps, prefs: readState().prefs }), 
   token,
   autoResume = false,
   session = null,
+  inspection = null,
   lock,
   job,
   noticeTimer,
   storageWarning = false;
 const Sound = window.AudioContext || window.webkitAudioContext ? SessionSound : MediaSound;
-const audio = new Sound(() => {
+const audio = new Sound((reason) => {
+  if (session?.start != null && session.plan.spoken) {
+    // Losing an instruction with eyes closed can leave a learner waiting in silence.
+    // Use the screen for this run and keep the saved voice preference for the next one.
+    const alert = reason === 'missing' && audio.ctx?.state === 'running';
+    audio.clear();
+    session.audioFailed = true;
+    session.plan = planFor(lesson(), playbackPrefs());
+    if (alert) audio.preview(state.prefs, 'bell');
+    tick(true);
+  }
   if (!token) {
     toast('Audio is unavailable. The instructions are on screen.');
     token = true;
   }
 });
+function playbackPrefs() {
+  return session?.audioFailed ? { ...state.prefs, guide: 'silent' } : state.prefs;
+}
 function toast(text) {
   notice.textContent = text;
   notice.classList.add('show');
@@ -104,8 +117,113 @@ function release() {
   lock?.release().catch(() => {});
   lock = null;
 }
+// Browsing has a separate cursor. The saved time always belongs to the sit.
+function displayCue(plan, index, animate = false) {
+  const { at } = plan.track[index];
+  const instruction = instructionAt(plan, at);
+  $('#phase').textContent = instruction.title;
+  $('#position').textContent = 'Instruction ' + (index + 1) + ' of ' + plan.track.length;
+  $('[data-act="previous"]').disabled = index === 0;
+  $('[data-act="next"]').disabled = index === plan.track.length - 1;
+  const reading = !!plan.reading && at >= plan.reading.start;
+  $('.playing').classList.toggle('reading', reading);
+  $('#passage').hidden = !reading;
+  if (reading) {
+    const second = at >= plan.track.find((c) => c.key === 'readNext').at;
+    $('#passage').textContent = plan.reading.pair[second ? 1 : 0];
+  }
+  $('#cue').textContent = instruction.text;
+  if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    $('#cue').animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 480 });
+}
+function playerControls(plan) {
+  const browsing = !!inspection,
+    playing = session?.start != null,
+    clock = state.prefs.clock;
+  const btn = $('[data-act="pause"]'),
+    hide = $('[data-act="clock"]');
+  $('.playing').classList.toggle('paused', !playing);
+  $('.playing').classList.toggle('inspecting', browsing);
+  $('#review-label').hidden = !browsing;
+  $('#lesson-label').hidden = browsing;
+  btn.hidden = hide.hidden = browsing;
+  btn.innerHTML = icon(playing ? 'pause' : 'play', 24);
+  btn.title = playing ? 'Pause' : 'Resume';
+  btn.setAttribute('aria-label', btn.title);
+  hide.title = clock ? 'Hide timer' : 'Show timer';
+  hide.setAttribute('aria-label', hide.title);
+  hide.setAttribute('aria-pressed', String(clock));
+  $('#elapsed').hidden = browsing || !clock;
+  $('#remaining').hidden = browsing || (playing && !clock);
+  $('#remaining').textContent = playing ? 'Remaining' : 'Paused';
+  $('#no-time').hidden = browsing || clock;
+  $('.cue-unit').hidden = $('#cue-time').hidden = !browsing;
+  const replay = $('[data-act="replay"]');
+  replay.hidden = !plan.spoken;
+  replay.title = browsing ? 'Hear instruction' : 'Repeat current instruction';
+  replay.setAttribute('aria-label', replay.title);
+  replay.innerHTML = browsing ? icon('audio-lines', 22) : icon('rotate-ccw', 21);
+  $('#return').hidden = !browsing;
+  if (browsing && session) {
+    const remaining = fmt(Math.ceil(plan.total - session.offset));
+    $('#return').innerHTML =
+      icon('play', 17) + 'Resume' + (clock ? ' · ' + remaining + ' left' : ' session');
+  }
+  const orientation = $('#orientation');
+  orientation.hidden = browsing || (playing && !session.audioFailed);
+  if (!orientation.hidden) {
+    orientation.textContent = session.audioFailed
+      ? 'Audio unavailable. Keep your eyes open and follow the screen.'
+      : setup(plan, session.offset);
+  }
+}
+function inspect(index) {
+  const plan = inspection?.plan ?? session?.plan ?? planFor(lesson(), state.prefs);
+  if (index < 0 || index >= plan.track.length) return;
+  if (!inspection) {
+    if (session) {
+      pause();
+      if (!session) return;
+    } else {
+      app.innerHTML = player(state, lesson(), true);
+      window.scrollTo(0, 0);
+      if (location.hash !== '#instructions') history.pushState(null, '', '#instructions');
+    }
+  }
+  notice.classList.remove('show');
+  audio.clear();
+  inspection ??= { plan };
+  inspection.index = index;
+  playerControls(plan);
+  displayCue(plan, index);
+  $('#cue-time').textContent = fmt(plan.track[index].at);
+  $('#fill').style.transform = 'scaleX(' + (index + 1) / plan.track.length + ')';
+  if (index === 0) $('[data-act="next"]').focus({ preventScroll: true });
+  if (index === plan.track.length - 1) $('[data-act="previous"]').focus({ preventScroll: true });
+}
+function stopInspect(play = false) {
+  if (!inspection) return;
+  if (inspection.refresh) {
+    state = readState();
+    review = null;
+  }
+  inspection = null;
+  audio.clear();
+  if (session) {
+    if (play) {
+      resume();
+      if (session) toast(setup(session.plan, session.offset));
+    } else tick(true);
+    $('[data-act="pause"]')?.focus({ preventScroll: true });
+  } else {
+    if (location.hash === '#instructions')
+      history.replaceState(null, '', location.pathname + location.search);
+    render(false);
+    $('[data-act="inspect"]').focus({ preventScroll: true });
+  }
+}
 function tick(force = false) {
-  if (!session) return;
+  if (!session || inspection) return;
   const t = elapsed(),
     plan = session.plan,
     playing = session.start !== null;
@@ -113,8 +231,8 @@ function tick(force = false) {
     finish();
     return;
   }
-  if (playing) {
-    if (performance.now() - session.lastSaved > 2500) checkpoint();
+  if (playing && performance.now() - session.lastSaved > 2500) checkpoint();
+  if (playing && !session.audioFailed) {
     if (
       audio.bus &&
       audio.ctx.state === 'running' &&
@@ -127,49 +245,20 @@ function tick(force = false) {
   const seconds = Math.floor(t);
   if (!force && session.lastSecond === seconds) return;
   session.lastSecond = seconds;
-  const cue = cueAt(plan, t),
-    p = state.prefs;
+  const cue = cueAt(plan, t);
   $('#elapsed').textContent = fmt(plan.total - seconds);
-  if (force) {
-    const btn = $('[data-act="pause"]'),
-      hide = $('[data-act="clock"]');
-    btn.innerHTML = icon(playing ? 'pause' : 'play', 24);
-    btn.title = playing ? 'Pause' : 'Resume';
-    btn.setAttribute('aria-label', btn.title);
-    hide.title = p.clock ? 'Hide timer' : 'Show timer';
-    hide.setAttribute('aria-label', hide.title);
-    hide.innerHTML = icon(p.clock ? 'eye' : 'eye-off', 21);
-    $('#remaining').textContent = playing ? 'Remaining' : 'Paused';
-    $('#remaining').hidden = $('#elapsed').hidden = !p.clock;
-    $('#no-time').hidden = p.clock;
-    $('#remaining').hidden = playing && !p.clock;
-    $('.playing').classList.toggle('paused', !playing);
-    $('[data-act="replay"]').hidden = p.guide !== 'voice' || p.volume === 0;
-  }
+  if (force) playerControls(plan);
   $('#fill').style.transform = 'scaleX(' + t / plan.total + ')';
   if (force || cue !== session.cue) {
     session.cue = cue;
-    const instruction = instructionAt(plan, t);
-    $('#phase').textContent = instruction.title;
-    if (plan.reading) {
-      const reading = t >= plan.reading.start;
-      $('.playing').classList.toggle('reading', reading);
-      $('#passage').hidden = !reading;
-      if (reading) {
-        const second = t >= plan.track.find((c) => c.key === 'readNext').at;
-        $('#passage').textContent = plan.reading.pair[second ? 1 : 0];
-      }
-    }
-    $('#cue').textContent = instruction.text;
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-      $('#cue').animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 480 });
+    displayCue(plan, cue, !force);
   }
 }
 function resume() {
-  if (!session || session.start !== null) return;
+  if (!session || inspection || session.start !== null) return;
   notice.classList.remove('show');
   session.start = performance.now();
-  audio.start(session.plan, state.prefs, session.offset, true);
+  audio.start(session.plan, playbackPrefs(), session.offset, true);
   wake();
   tick(true);
 }
@@ -183,7 +272,7 @@ function pause() {
   tick(true);
 }
 function start() {
-  if (session || state.pending !== null) return;
+  if (session || inspection || state.pending !== null) return;
   token = false;
   const active = state.active ?? { step: lesson().step, elapsed: 0, minutes: lesson().minutes };
   state.active = active;
@@ -191,7 +280,7 @@ function start() {
   session = {
     start: null,
     offset: active.elapsed,
-    plan: planFor(lesson()),
+    plan: planFor(lesson(), state.prefs),
     lastSaved: performance.now(),
   };
   render(true);
@@ -203,11 +292,12 @@ function exit() {
   clearInterval(job);
   release();
   session = null;
+  inspection = null;
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   if (location.hash === '#session') history.replaceState(null, '', location.pathname + location.search);
 }
 function finish() {
-  audio.complete(state.prefs);
+  audio.complete(playbackPrefs());
   complete(state);
   exit();
   persist();
@@ -249,19 +339,27 @@ function show(kind, html, focus) {
 }
 function close(continuePlaying = true) {
   if (!dialog.open) return;
+  const changedOptions = mode === 'settings' || mode === 'audio';
   dialog.close();
   dialog.replaceChildren();
   mode = '';
   draft = null;
   audio.clear();
   if (session) {
-    tick(true);
-    if (autoResume && continuePlaying) resume();
-  } else if ($('.guide')) {
-    const guideButton = $('.guide');
-    const focused = document.activeElement === guideButton;
-    guideButton.outerHTML = guide(state.prefs, lesson().light || lesson().sparse);
-    if (focused) $('.guide').focus({ preventScroll: true });
+    const hadVoice = session.plan.spoken;
+    if (changedOptions) session.audioFailed = false;
+    session.plan = planFor(lesson(), playbackPrefs());
+    if (inspection) {
+      inspection.plan = session.plan;
+      inspect(inspection.index);
+    } else if (autoResume && continuePlaying) {
+      resume();
+      if (session && hadVoice !== session.plan.spoken) toast(setup(session.plan, session.offset));
+    } else tick(true);
+  } else if ($('.home') && continuePlaying) {
+    const focused = document.activeElement?.dataset.act;
+    render(false);
+    if (focused) $('[data-act="' + focused + '"]')?.focus({ preventScroll: true });
   }
   autoResume = false;
 }
@@ -319,6 +417,16 @@ function act(action, el) {
       render(false);
       document.querySelector('[data-act="' + action + '"]').focus({ preventScroll: true });
       break;
+    case 'inspect':
+      inspect(0);
+      break;
+    case 'previous':
+    case 'next':
+      inspect((inspection?.index ?? session.cue) + (a === 'next' ? 1 : -1));
+      break;
+    case 'back':
+      stopInspect(true);
+      break;
     case 'start':
       start();
       break;
@@ -365,13 +473,14 @@ function act(action, el) {
       render(true);
       break;
     case 'notes':
-      show('notes', notes(lesson(), !!state.active));
+      show('notes', notes(lesson(), !!state.active, playbackPrefs()));
       break;
     case 'about':
       show('about', about(lesson()));
       break;
     case 'settings':
     case 'audio':
+      if (inspection) audio.clear();
       showOptions(a);
       break;
     case 'preview':
@@ -402,7 +511,9 @@ function act(action, el) {
       else pause();
       break;
     case 'replay':
-      if (session) {
+      if (inspection) {
+        audio.preview(p, 'voice', inspection.plan.track[inspection.index].key);
+      } else if (session) {
         // Replay pauses the clock. Rewind only the audio, never the recorded time.
         const cue = session.plan.track[session.cue];
         pause();
@@ -496,7 +607,22 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if (dialog.open || e.altKey || e.metaKey || e.ctrlKey || e.repeat) return;
-  if (session) {
+  if (session || inspection) {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      act(e.key === 'ArrowLeft' ? 'previous' : 'next');
+      return;
+    }
+    if (inspection) {
+      if (e.key === 'Escape' && !document.fullscreenElement) {
+        e.preventDefault();
+        stopInspect();
+      } else if (e.key === 'Home' || e.key === 'End') {
+        e.preventDefault();
+        inspect(e.key === 'Home' ? 0 : inspection.plan.track.length - 1);
+      }
+      return;
+    }
     if (e.key === 'Escape' && !document.fullscreenElement) {
       e.preventDefault();
       act('end');
@@ -535,11 +661,22 @@ window.addEventListener('pagehide', () => {
 });
 window.addEventListener('popstate', () => {
   if (session) leave(false);
+  else if (inspection) {
+    close(false);
+    stopInspect();
+  } else if (location.hash === '#instructions' && !dialog.open) inspect(0);
   else close();
 });
 window.addEventListener('storage', (e) => {
   if (preview || e.key !== key || !e.newValue) return;
+  // An untimed review is read-only. Keep it open across another tab's regular
+  // checkpoints and pick up that tab's current place when review closes.
+  if (inspection && !session) {
+    inspection.refresh = true;
+    return;
+  }
   // When a second tab takes over, keep its newer checkpoint.
+  if (inspection) stopInspect();
   if (session) {
     audio.clear();
     exit();
@@ -549,7 +686,14 @@ window.addEventListener('storage', (e) => {
   review = null;
   render();
 });
+// Older offline releases can still serve a cached course page. The direct
+// review link enters the same untimed view without starting a second session.
+if (location.pathname.endsWith('/review.html'))
+  history.replaceState(null, '', './course.html#instructions');
 render();
+if (location.hash === '#instructions') inspect(0);
+else if (location.hash === '#session')
+  history.replaceState(null, '', location.pathname + location.search);
 if (
   'serviceWorker' in navigator &&
   (location.protocol === 'https:' || location.hostname === 'localhost')

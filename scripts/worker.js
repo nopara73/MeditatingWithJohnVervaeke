@@ -21,7 +21,11 @@ self.addEventListener('install', (event) =>
       const cache = await caches.open(current);
       // Never hold the lesson behind a download of the whole voice library.
       await cache.addAll(shell.map(fresh));
-      if (!(await openPages()).some((c) => new URL(c.url).hash === '#session')) await self.skipWaiting();
+      // Client.url can still be the original landing URL after pushState.
+      // Opening review in another tab must never reload a running player.
+      const pages = await openPages();
+      if (self.registration.active && pages.length > 1) return;
+      if (!pages.some((c) => new URL(c.url).hash === '#session')) await self.skipWaiting();
     })(),
   ),
 );
@@ -40,7 +44,9 @@ self.addEventListener('activate', (event) =>
       await Promise.all(previous.map((name) => caches.delete(name)));
       // A cached copy can be on screen even after taking control. Replace idle
       // landing pages only. Never await a navigation inside the activation event.
-      for (const page of await openPages()) {
+      const pages = await openPages();
+      if (pages.length > 1) return;
+      for (const page of pages) {
         const pageURL = new URL(page.url);
         if (
           [scope, url('index.html'), url('course.html'), url('daily.html')].includes(pageURL.origin + pageURL.pathname) &&

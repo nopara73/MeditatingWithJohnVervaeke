@@ -290,6 +290,8 @@ export function previousLesson(step, current) {
     sections: null,
     aim: 'Finish the session you saved in the previous course. Your next session will use the new timing.',
     why: 'Your original prompts and time are preserved for this session.',
-    sequence: sequence.filter(([, , extra]) => !current.light || !extra),
+    // The first recorded cue follows in just 13 seconds. Restore the hand
+    // position on the saved-session screen and use the first slot for the eyes.
+    sequence: [[0, 'settle'], ...sequence.filter(([, , extra]) => !current.light || !extra)],
   };
 }

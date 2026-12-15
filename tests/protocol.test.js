@@ -8,6 +8,9 @@ import {
   makePlan,
   planFor,
   cueAt,
+  instructionAt,
+  setup,
+  defaults,
   decide,
   startStep,
   settings,
@@ -75,7 +78,7 @@ function ordered(plan, sequence) {
     last = index;
   }
 }
-const start = ['arrive', 'centre', 'scanA', 'scanB', 'scanC', 'ground', 'rhythm'];
+const start = ['arrive', 'settle', 'centre', 'scanA', 'scanB', 'scanC', 'ground', 'rhythm'];
 
 test('Each lesson builds on prior skills at its own pace', () => {
   assert.ok(!('minutes' in settings({ minutes: 60 })));
@@ -146,7 +149,64 @@ test('Each lesson builds on prior skills at its own pace', () => {
   );
 });
 
-test('Only one technique is taught at each step, with identical text in quiet mode', () => {
+test('Every timed sit establishes hand position, eyes, breathing and a clear return', () => {
+  function checkEyes(l) {
+    const spoken = planFor(l);
+    const seated = spoken.track.find((c) => c.key === 'settle');
+    const end = spoken.track.find((c) => ['leave', 'readStart'].includes(c.key));
+    assert.ok(spoken.spoken);
+    ordered(spoken, ['arrive', 'settle', end.key]);
+    assert.equal(seated.at, spoken.track.find((c) => c.key === 'arrive').at + 14);
+    assert.equal(spoken.track.filter((c) => /close your eyes/i.test(c.text)).length, 1);
+    assert.match(seated.text, /close your eyes.*breathe naturally.*until/i);
+    assert.match(end.text, /open your eyes.*both hands on your thighs/i);
+    assert.match(setup(spoken, 0), /eyes open/i);
+    assert.match(setup(spoken, seated.at + 1), /close your eyes when you resume/i);
+    assert.match(setup(spoken, end.at), /eyes open/i);
+    for (const c of spoken.track.filter((c) =>
+      ['walkStart', 'standStart', 'sitMove', 'toneStart'].includes(c.key),
+    )) {
+      assert.ok(c.at < seated.at);
+      assert.match(c.text, /eyes open/i);
+      assert.match(setup(spoken, c.at), /eyes open/i);
+    }
+    for (const prefs of [{ guide: 'silent' }, { guide: 'bells' }, { volume: 0 }]) {
+      const screen = planFor(l, { ...defaults, ...prefs });
+      assert.ok(!screen.spoken);
+      assert.deepEqual(
+        screen.track.map((c) => [c.at, c.key]),
+        spoken.track.map((c) => [c.at, c.key]),
+      );
+      assert.match(setup(screen, seated.at), /eyes open/i);
+      assert.match(instructionAt(screen, seated.at).text, /eyes open/i);
+      for (const c of screen.track) {
+        assert.doesNotMatch(c.text, /close your eyes|eyes closed|open your eyes|hear the cue/i);
+        if (!['walkStart', 'settle', 'readStart', 'leave'].includes(c.key))
+          assert.equal(c.text, cues[c.key]);
+      }
+    }
+  }
+  for (let step = 0; step < steps; step++) checkEyes(describe(step));
+  for (const count of cycle.keys()) {
+    checkEyes(describe(steps, { count }));
+    checkEyes(
+      describe(steps, { count, sparse: true, overlap: true, additions: additions.map((a) => a.id) }),
+    );
+  }
+  checkEyes(describe(steps, { short: true }));
+  assert.match(
+    cues.arrive,
+    /feet flat on the floor.*left palm on your left thigh.*right palm over your belly button/i,
+  );
+  assert.match(cues.breathA, /until the next cue/);
+  assert.match(cues.breathB, /pressure.*usual pace/);
+  assert.match(cues.breathC, /wandered.*next breath/);
+  assert.match(cues.walkStep, /stop.*turn.*walk back/);
+  assert.match(cues.lifeC, /silence.*imagine your reply/);
+  assert.match(cues.askC, /no answer.*breathing/i);
+  assert.match(cues.allow, /without a pause/);
+});
+test('Only one technique is taught at each step', () => {
   const ambiguous =
     /\b(?:or|either|perhaps|maybe|choose|pick (?:one|a|your)|whichever|nostrils?|nose|reverse|alternatively|could try|for example|your choice|if you like|whatever works|imagine them)\b/i;
   const check = (l) => {
@@ -301,6 +361,8 @@ test('Saved sessions keep the old timing while new sessions use the expanded cou
     const l = currentLesson(s);
     assert.equal(l.previous, true);
     checkTrack(planFor(l), minutes);
+    ordered(planFor(l), ['settle', 'leave']);
+    assert.match(setup(planFor(l), minutes * 60 - 5), /eyes open/i);
     assert.equal(s.active.elapsed, minutes * 60 - 5);
     complete(s);
     assert.equal(s.log[0].seconds, minutes * 60);

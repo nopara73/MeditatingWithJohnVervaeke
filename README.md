@@ -4,7 +4,9 @@
 
 An independent browser course adapted from John Vervaeke’s teaching. Sit on a chair with both feet flat. Rest your right palm over your belly button. Feel your hand move out as you breathe in and back as you breathe out. The first lesson takes two minutes.
 
-The seated exercises follow [John’s use of abdominal movement](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=923s). The app uses a specific hand placement to make that movement easy to find. Each exercise follows one method. The same prompts appear on screen and in both voices, and the quieter pass keeps the same task.
+The seated exercises follow [John’s use of abdominal movement](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=923s). The app uses a specific hand placement to make that movement easy to find. Each exercise follows one method. As in [John’s first guided sit](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=1224s), start with your eyes open and close them when the voice asks. Keep them closed until the voice asks you to open them. Keep your eyes open for movement and reading.
+
+With bells only, silence or the app volume at zero, keep your eyes open to read each new instruction. During the sit, keep doing the last exercise between prompts. If you lose your place, feel your right hand move with each breath until the next cue.
 
 ## Learning the practice
 
@@ -31,10 +33,12 @@ The lessons, timings, prompts and readings are original adaptations. John descri
 ## Controls and storage
 
 - Press Enter on the home screen to start when no other button has focus. Choose a voice, bells only or silence. The instructions also appear on screen.
+- Use [Review instructions](https://nopara73.github.io/MeditatingWithJohnVervaeke/review.html) before starting. Use the small arrows beside the instruction number or the left and right arrow keys. Home and End jump to the first and last instructions in review. With a voice enabled, use the audio button to hear the selected instruction.
+- During a sit, the arrows pause the timer while you look ahead or back. Resume returns to the point you left. Escape returns paused. Review adds no practice time and never completes a lesson.
 - During practice, Space pauses or resumes when the page or play button has focus. Escape opens the exit options. Replaying a cue pauses the timer until you press play.
 - Save a session and return later. Reloading recovers a paused checkpoint. Time spent away from the app after closing it does not count as practice.
 - Progress and preferences stay in this browser. Clear history removes past entries and keeps your current lesson. Clearing the site’s data resets the course.
-- Existing users keep history, preferences and their place by skill. A saved session from the previous course finishes with its original cues. Progress marks newly added lessons with a plus sign. The older free timer’s duration is ignored.
+- Existing users keep history, preferences and their place by skill. A saved session from the previous course keeps its original timing. Progress marks newly added lessons with a plus sign. The older free timer’s duration is ignored.
 - The lesson loads first. Both voices download for offline playback in the background. Open the [direct course link](https://nopara73.github.io/MeditatingWithJohnVervaeke/course.html) to reach the course from a browser that cached an earlier menu.
 
 ## Development
@@ -49,7 +53,7 @@ python -m http.server 8080 --bind 127.0.0.1 --directory dist
 
 Open [localhost](http://localhost:8080/) for offline support or [127.0.0.1](http://127.0.0.1:8080/) during development without a service worker.
 
-The unit suite checks cue order, narration timing, migration and every combination of daily settings. The browser suite runs the built site in a fresh context on a temporary loopback server. It advances the session clock to exercise all 48 lesson steps and the daily rotation.
+The unit suite checks cue order, eye position, narration timing, migration and every combination of daily settings. The browser suite runs the built site in a fresh context on a temporary loopback server. It advances the session clock to exercise all 48 lesson steps and the daily rotation.
 
 ```sh
 npm install --no-save playwright@1.60.0
