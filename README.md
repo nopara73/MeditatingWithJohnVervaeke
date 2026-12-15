@@ -1,18 +1,30 @@
 # Meditating with John Vervaeke
 
-[Start the first lesson](https://nopara73.github.io/MeditatingWithJohnVervaeke/) · [Watch the original series](https://www.youtube.com/playlist?list=PLND1JCRq8VujAHvDA482SXF1cJTQrwlx3)
+[Start the course](https://nopara73.github.io/MeditatingWithJohnVervaeke/) · [Try the daily rotation](https://nopara73.github.io/MeditatingWithJohnVervaeke/daily.html) · [Original video series](https://www.youtube.com/playlist?list=PLND1JCRq8VujAHvDA482SXF1cJTQrwlx3)
 
-An independent browser course adapted from John Vervaeke’s teaching. Start with two minutes. Pick a place where you can feel your breath, follow it and come back when your mind wanders.
+An independent browser course adapted from John Vervaeke’s teaching. Start with two minutes. Follow one breath, notice when you drift and find your way back. No account required.
 
-## How it works
+## Learning the practice
 
-- **Learn.** Each of the 20 lessons adds one skill. The time belongs to that exercise. Open the lesson guide to see why it matters, preview each prompt or watch John teach it in the original video.
-- **Practice.** Try the same exercise at the same pace, with fewer interruptions. Essential instructions stay in place. You can revisit full guidance without losing progress.
-- **Choose when to move on.** After each session, consider a question about that skill. Repeat the step or continue. No new lesson starts automatically.
+Each lesson has a guided pass and another with fewer prompts. After each sit, take a moment to reflect. Repeat it, revisit full guidance or move on when ready. The lesson guide shows the exact prompts and links to the original teaching.
 
-The first lessons train attention through breathing, posture and counting. Later lessons introduce perspective taking, observing thoughts and noticing reactions. Durations vary with the task. For example, rehearsing a pause in conversation takes three minutes. Combining attention to others with the quiet between thoughts takes ten. After the last lesson, the home screen becomes a ten-minute daily practice.
+| Lessons | Time per sit | What you learn |
+| --- | --- | --- |
+| 1–8 | 2–9 min | Return to the breath, label distractions, find your balance, release tension, widen attention and stay curious. These become [one familiar opening](https://www.youtube.com/watch?v=SkQW3e0SOu8&t=2190s). |
+| 9–13 | 10–12 min | After [settling in](https://www.youtube.com/watch?v=fNkRhj0nqpM&t=162s), extend goodwill from yourself to people you know, strangers and a wider circle. |
+| 14–19 | 12–14 min | Stay with a question. [Explore sensations, emotions and thoughts](https://www.youtube.com/watch?v=A_3p0cMsSn0&t=230s). Bring the practice into a conversation. |
+| 20–24 | 15–18 min | Notice [intervals between thoughts](https://www.youtube.com/watch?v=oszQ5QL11W8&t=578s), give observation and care a full sit each, then practise switching between them. |
 
-The lesson sequence, two passes, timing, questions and scripts are design choices for this adaptation. This is an unofficial project. Willow and Cedar are synthesized narrators created locally with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M). The app includes no recordings of John Vervaeke or copies of his transcripts.
+## Daily practice
+
+The [seven-session rotation](https://www.youtube.com/watch?v=O8rZNE0hVyA&t=1022s) goes from observation to goodwill to combining them, twice, then ends with a question. It moves forward when you finish and choose Done. You can repeat any sit. Missed days leave your place intact.
+
+- **Timing.** Start at 15 minutes. After the first rotation you can keep that length or try 20 minutes. Edit routine also offers 25 and 30 minutes. The extra time goes to the main exercise. A one-off five-minute session preserves your usual settings and rotation. See [daily duration](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=2214s) and [increasing the challenge](https://www.youtube.com/watch?v=vV0lxsAWp0c&t=1287s).
+- **Changing direction.** Keep your natural breathing rhythm. Take several breaths in each direction if needed. Exploring [overlap](https://www.youtube.com/watch?v=O8rZNE0hVyA&t=881s) is optional and off by default. Try it only when switching feels easy.
+- **Optional practices.** Add slow walking, standing movement, seated movement and two sung notes [before the sit](https://www.youtube.com/watch?v=pBn_Sqv5N_g&t=1848s). Add [reflective reading](https://www.youtube.com/watch?v=j_dUgJCja48&t=1036s) afterwards. The app uses short movement sequences with natural breathing. Open an exercise for John’s full demonstrations. The timer includes each addition, so all five with a 20-minute sit take 38 minutes.
+- **Preview.** Use the arrows on the [preview page](https://nopara73.github.io/MeditatingWithJohnVervaeke/daily.html) to explore all seven sessions without recording history or changing your place. Preview changes last until reload.
+
+The lessons, timings, prompts and readings are original adaptations. John describes [flexibility in choosing practices](https://www.youtube.com/watch?v=XEwIXVhK3p4&t=1702s). Willow and Cedar are synthesized narrators created locally with [Kokoro](https://github.com/hexgrad/kokoro). The app contains no recordings of John or copies of his transcripts.
 
 ## Controls and storage
 
@@ -20,7 +32,7 @@ The lesson sequence, two passes, timing, questions and scripts are design choice
 - During practice, Space pauses or resumes when the page or play button has focus. Escape opens the exit options. Replaying a cue pauses the timer until you press play.
 - Save a session and return later. Reloading recovers a paused checkpoint. Time spent away from the app after closing it does not count as practice.
 - Progress and preferences stay in this browser. Clear history removes past entries and keeps your current lesson. Clearing the site’s data resets the course.
-- Earlier completed sessions stay in history. The old timer setting is ignored. A paused lesson from the adjustable timer keeps the smaller of its elapsed time and its proportional position in the new session.
+- Existing users keep history, preferences and their place by skill. A saved session from the previous course finishes with its original cues. Progress marks newly added lessons with a plus sign. The older free timer’s duration is ignored.
 - The lesson loads first. Both voices download for offline playback in the background. Open the [direct course link](https://nopara73.github.io/MeditatingWithJohnVervaeke/course.html) to reach the course from a browser that cached an earlier menu.
 
 ## Development
@@ -35,7 +47,7 @@ python -m http.server 8080 --bind 127.0.0.1 --directory dist
 
 Open [localhost](http://localhost:8080/) for offline support or [127.0.0.1](http://127.0.0.1:8080/) during development without a service worker.
 
-The optional browser suite checks the built site in a fresh context. It starts its own temporary loopback server.
+The unit suite checks cue order, narration timing, migration and every combination of daily settings. The browser suite runs the built site in a fresh context on a temporary loopback server. It advances the session clock to exercise all 48 lesson steps and the daily rotation.
 
 ```sh
 npm install --no-save playwright@1.60.0

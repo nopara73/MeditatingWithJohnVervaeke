@@ -1,6 +1,27 @@
-import { cueText, startStep, describe, makePlan, cueAt, fmt } from './protocol.js';
-import { readState, save, complete, respond, key, clearHistory } from './course-state.js';
-import { home, player, feedback, sheet, options, progress, notes, about, guide } from './screens.js';
+import { cueText, planFor, cueAt, fmt, steps } from './protocol.js';
+import {
+  currentLesson,
+  readState,
+  save,
+  complete,
+  respond,
+  key,
+  clearHistory,
+  restore,
+} from './course-state.js';
+import { routineSettings, additions, durations, cycle } from './routine.js';
+import {
+  routinePanel,
+  home,
+  player,
+  feedback,
+  sheet,
+  options,
+  progress,
+  notes,
+  about,
+  guide,
+} from './screens.js';
 import { icon } from './icons.js';
 import { SessionSound } from './sound.js';
 import { MediaSound } from './media.js';
@@ -9,8 +30,11 @@ const $ = (s) => document.querySelector(s);
 const app = $('#app'),
   dialog = $('dialog'),
   notice = $('#notice');
-let state = readState(),
+// The shareable preview never writes to the course, even in a second tab.
+const preview = location.pathname.endsWith('/daily.html');
+let state = preview ? { ...restore({ level: steps, prefs: readState().prefs }), preview } : readState(),
   review = null,
+  draft = null,
   mode = '',
   token,
   autoResume = false,
@@ -33,13 +57,14 @@ function toast(text) {
   noticeTimer = setTimeout(() => notice.classList.remove('show'), 4200);
 }
 function persist() {
+  if (preview) return;
   if (!save(state) && !storageWarning) {
     storageWarning = true;
     toast('Storage is unavailable. Keep this tab open to keep your place.');
   }
 }
 function lesson() {
-  return describe(state.active?.step ?? state.pending ?? startStep(state.level, review));
+  return currentLesson(state, review);
 }
 function render(focus) {
   const l = lesson();
@@ -124,6 +149,16 @@ function tick(force = false) {
   $('#fill').style.transform = 'scaleX(' + t / plan.total + ')';
   if (force || cue !== session.cue) {
     session.cue = cue;
+    $('#phase').textContent = plan.sections.findLast((s) => s.start <= t).title;
+    if (plan.reading) {
+      const reading = t >= plan.reading.start;
+      $('.playing').classList.toggle('reading', reading);
+      $('#passage').hidden = !reading;
+      if (reading) {
+        const second = t >= plan.track.find((c) => c.key === 'readNext').at;
+        $('#passage').textContent = plan.reading.pair[second ? 1 : 0];
+      }
+    }
     $('#cue').textContent = cueText(plan.track[cue], p);
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
       $('#cue').animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 480 });
@@ -155,7 +190,7 @@ function start() {
   session = {
     start: null,
     offset: active.elapsed,
-    plan: makePlan(active.step),
+    plan: planFor(lesson()),
     lastSaved: performance.now(),
   };
   render(true);
@@ -183,7 +218,9 @@ function leave(discard) {
   audio.clear();
   exit();
   if (discard) {
+    if (state.active?.step === state.level) state.routine.short = false;
     state.active = null;
+    state.previous = null;
     persist();
   }
   render(true);
@@ -214,6 +251,7 @@ function close(continuePlaying = true) {
   dialog.close();
   dialog.replaceChildren();
   mode = '';
+  draft = null;
   audio.clear();
   if (session) {
     tick(true);
@@ -221,7 +259,7 @@ function close(continuePlaying = true) {
   } else if ($('.guide')) {
     const guideButton = $('.guide');
     const focused = document.activeElement === guideButton;
-    guideButton.outerHTML = guide(state.prefs, lesson().light);
+    guideButton.outerHTML = guide(state.prefs, lesson().light || lesson().sparse);
     if (focused) $('.guide').focus({ preventScroll: true });
   }
   autoResume = false;
@@ -254,12 +292,57 @@ function ask(kind, title, copy, buttons) {
     buttons[0][0],
   );
 }
+function refreshRoutine(action) {
+  const open = [...dialog.querySelectorAll('details[open]')].map((d) => d.id);
+  const scroll = dialog.scrollTop;
+  show('routine', routinePanel(draft), action);
+  for (const id of open) document.getElementById(id).open = true;
+  dialog.scrollTop = scroll;
+  dialog.querySelector('[data-act="' + action + '"]')?.focus({ preventScroll: true });
+}
+function applyRoutine(next) {
+  state.routine = routineSettings(next);
+  persist();
+  close(false);
+  render(true);
+}
 function act(action, el) {
   const [a, arg] = action.split(':');
   const p = state.prefs;
   switch (a) {
+    case 'browse':
+      if (!preview || state.active || state.pending !== null) return;
+      state.routine.count =
+        (state.routine.count + (arg === 'next' ? 1 : -1) + cycle.length) % cycle.length;
+      state.routine.short = false;
+      render(false);
+      document.querySelector('[data-act="' + action + '"]').focus({ preventScroll: true });
+      break;
     case 'start':
       start();
+      break;
+    case 'routine':
+      if (state.active || state.pending !== null || !lesson().daily) return;
+      draft = routineSettings(state.routine);
+      show('routine', routinePanel(draft), 'duration:' + draft.minutes);
+      break;
+    case 'duration':
+      if (!draft || !durations.includes(Number(arg))) return;
+      draft.minutes = Number(arg);
+      refreshRoutine(action);
+      break;
+    case 'add':
+      if (!draft || !additions.some((a) => a.id === arg)) return;
+      draft.additions = draft.additions.includes(arg)
+        ? draft.additions.filter((id) => id !== arg)
+        : [...draft.additions, arg];
+      refreshRoutine(action);
+      break;
+    case 'apply':
+      if (draft) applyRoutine({ ...draft, short: false });
+      break;
+    case 'short':
+      if (draft) applyRoutine({ ...state.routine, short: !state.routine.short });
       break;
     case 'progress':
     case 'history':
@@ -303,6 +386,11 @@ function act(action, el) {
       if (a === 'voice') audio.preview(p, 'voice');
       break;
     case 'toggle':
+      if (draft && ['overlap', 'sparse'].includes(arg)) {
+        draft[arg] = !draft[arg];
+        el.setAttribute('aria-checked', String(draft[arg]));
+        break;
+      }
       p[arg] = !p[arg];
       persist();
       el.setAttribute('aria-checked', String(p[arg]));
@@ -334,8 +422,15 @@ function act(action, el) {
       ).catch(() => toast('Full screen is unavailable.'));
       break;
     case 'end':
+      if (preview) {
+        ask('end', 'End the preview?', 'This preview leaves your course and history untouched.', [
+          ['close', 'Keep practising'],
+          ['discard-now', 'End preview session'],
+        ]);
+        break;
+      }
       ask('end', 'End this session?', 'You can pick up from here later. Your lesson stays the same.', [
-        ['close', 'Keep practicing'],
+        ['close', 'Keep practising'],
         ['save', 'Save for later'],
         ['discard-now', 'Discard session'],
       ]);
@@ -353,6 +448,7 @@ function act(action, el) {
       leave(false);
       break;
     case 'ready':
+    case 'longer':
     case 'again':
     case 'support':
       advance(a);
@@ -441,7 +537,7 @@ window.addEventListener('popstate', () => {
   else close();
 });
 window.addEventListener('storage', (e) => {
-  if (e.key !== key || !e.newValue) return;
+  if (preview || e.key !== key || !e.newValue) return;
   // When a second tab takes over, keep its newer checkpoint.
   if (session) {
     audio.clear();

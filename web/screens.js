@@ -1,7 +1,9 @@
 import { icon as i } from './icons.js';
 import { renderDial } from './dial.js';
-import { totals, titleFor } from './course-state.js';
-import { makePlan, cueText, describe, course, voiceNames, modes, steps, fmt } from './protocol.js';
+import { totals, titleFor, currentLesson } from './course-state.js';
+import { source } from './curriculum.js';
+import { cycle, additions, durations, dailyLesson } from './routine.js';
+import { planFor, cueText, describe, course, voiceNames, modes, steps, fmt } from './protocol.js';
 
 const btn = (act, title, glyph, style = 'round', size = 20) =>
   `<button type="button" class="${style}" data-act="${act}" aria-label="${title}" title="${title}">${i(glyph, size)}</button>`;
@@ -9,20 +11,27 @@ const link = (url, text) =>
   `<a href="${url}" rel="noopener noreferrer" target="_blank" class="link">${text}${i('arrow-up-right', 16)}</a>`;
 const label = (lesson, review) =>
   lesson.daily
-    ? '<div class="eyeline">Course complete</div>'
+    ? `<div class="eyeline">${dailyLabel(lesson)}</div>`
     : `<div class="eyeline">Lesson ${lesson.number}<span></span>${review ? 'Review' : lesson.stage}</div>`;
 const brand = `<button class="brand" data-act="about" aria-label="About Meditating with John Vervaeke">
   <img src="./assets/mark.svg" alt="" width="39" height="37">
   <span>Meditating <span>with John Vervaeke</span></span>
 </button>`;
-function header(live = false) {
+function header(live = false, preview = false, daily = false) {
+  const label = daily ? 'Practice guide' : 'Lesson guide';
   return `<header>${live ? `<button class="flat" data-act="end">${i('x', 20)}End session</button>` : brand}
  <nav>${
    live
      ? `${document.fullscreenEnabled ? btn('fullscreen', 'Full screen', 'maximize', 'round bare') : ''}`
      : `
- <button class="flat notes" data-act="notes" aria-label="Lesson guide">${i('book-open', 18)}<span>Lesson guide</span></button>
- <button class="flat progress" data-act="progress" aria-label="Progress">${i('chart-no-axes-column', 19)}<span>Progress</span></button>`
+ <button class="flat notes" data-act="notes" aria-label="${label}">${i('book-open', 18)}<span>${label}</span></button>
+ ${
+   preview
+     ? '<a class="flat" href="./course.html">Course ' + i('arrow-right', 16) + '</a>'
+     : '<button class="flat progress" data-act="progress" aria-label="Progress">' +
+       i('chart-no-axes-column', 19) +
+       '<span>Progress</span></button>'
+ }`
  }
  ${btn('settings', 'Settings', 'settings', 'round bare', 21)}</nav></header>`;
 }
@@ -39,6 +48,27 @@ export function guide(prefs, light) {
 }
 function timer(content) {
   return `<div class="dial">${renderDial()}<div class="middle">${content}</div></div>`;
+}
+function dailyLabel(l) {
+  if (l.previous) return 'Saved practice';
+  return l.short
+    ? 'Short practice'
+    : 'Daily practice<span></span>' + (l.day + 1) + ' of ' + cycle.length;
+}
+function dailyOptions(l) {
+  const more = l.enabled?.length
+    ? l.sit + ' min sit + ' + (l.minutes - l.sit) + ' min extra'
+    : 'Edit routine';
+  return `<button class="routine-link" data-act="routine">
+    ${l.short ? 'Just this once' : more}${i('chevron-down', 16)}
+  </button>`;
+}
+function dailyPreview(l) {
+  return `<div class="browse" aria-live="polite">
+    ${btn('browse:previous', 'Previous practice', 'chevron-right', 'round bare', 17)}
+    <div class="eyeline">Preview<span></span>${l.short ? 'Short sit' : l.day + 1 + ' of ' + cycle.length}</div>
+    ${btn('browse:next', 'Next practice', 'chevron-right', 'round bare', 17)}
+  </div>`;
 }
 function milestones(l) {
   return `<ol class="passes" aria-label="Parts of this lesson">
@@ -61,20 +91,24 @@ export function home(state, l) {
   const back =
     state.level === steps ? 'daily practice' : state.level % 2 ? 'practice' : 'current lesson';
   return (
-    header() +
+    header(false, state.preview, l.daily) +
     `<main class="home">
   <div class="intro">
-    <div class="eyeline">${l.daily ? (active ? 'Paused' : 'Course complete') : 'Lesson ' + l.number + '<span></span>' + subtitle}</div>
+    ${
+      state.preview && !active
+        ? dailyPreview(l)
+        : `<div class="eyeline">${active && l.daily ? 'Paused' : l.daily ? dailyLabel(l) : 'Lesson ' + l.number + ' of ' + course.length + '<span></span>' + subtitle}</div>`
+    }
     <h1>${l.title}</h1>
-    <p>${l.aim}</p>
+    <p>${l.enabled?.length && !active && l.enabled[0].id !== 'read' ? 'Begin with ' + l.enabled[0].title.toLowerCase() + '. ' : ''}${l.aim}</p>
   </div>
   <section class="instrument" aria-label="Session duration">
    ${timer(active ? `<strong class="clock">${fmt(remaining)}</strong><div class="unit">Remaining</div>` : `<strong class="value" id="amount">${l.minutes}</strong><div class="unit">Minutes</div>`)}
-   ${!l.daily && !reviewing ? milestones(l) : ''}
+   ${l.daily && !active ? dailyOptions(l) : !l.daily && !reviewing && !active ? milestones(l) : ''}
   </section>
   <div class="actions">
     <button class="primary" data-act="start">${i('play', 19)}${action}</button>
-    ${active ? '<button class="flat muted" data-act="discard">Discard paused session</button>' : reviewing ? '<button class="flat muted" data-act="current">Return to ' + back + '</button>' : guide(prefs, l.light)}
+    ${active ? '<button class="flat muted" data-act="discard">Discard paused session</button>' : reviewing ? '<button class="flat muted" data-act="current">Return to ' + back + '</button>' : guide(prefs, l.light || l.sparse)}
   </div>
  </main>`
   );
@@ -85,11 +119,12 @@ export function player(state, lesson) {
     header(true) +
     `<main class="playing">
    <div class="intro">${label(lesson, lesson.step < state.level)}
-    <h1>${lesson.title}</h1>
+    <h1 id="phase">${lesson.title}</h1>
    </div>
    ${timer(`<div id="elapsed" role="timer" class="clock" ${prefs.clock ? '' : 'hidden'}></div>
       <div class="unit" id="remaining" ${prefs.clock ? '' : 'hidden'}>Remaining</div>
       <div id="no-time" ${prefs.clock ? 'hidden' : ''}><img src="./assets/mark.svg" width="54" alt=""></div>`)}
+   <div id="passage" hidden></div>
    <div class="words"><p id="cue" aria-live="polite" aria-atomic="true"></p></div>
    <div class="player-actions">
      ${btn('replay', 'Repeat current cue', 'rotate-ccw', 'round bare', 21)}
@@ -101,37 +136,65 @@ export function player(state, lesson) {
   );
 }
 export function feedback(state) {
-  const l = describe(state.pending),
+  const l = currentLesson(state),
     reviewing = l.step !== state.level;
   const finished = state.level === steps - 1;
   const next = reviewing || l.daily ? null : describe(state.level + 1);
+  const nextDay = l.daily
+    ? dailyLesson({
+        ...state.routine,
+        short: false,
+        count: state.routine.count + (l.short || l.previous ? 0 : 1),
+      })
+    : null;
+  const checkLength =
+    !state.preview &&
+    l.daily &&
+    !l.previous &&
+    !l.short &&
+    state.routine.count === cycle.length - 1 &&
+    l.sit === 15;
   const message = l.daily
-    ? 'Take a moment before returning to your day.'
+    ? 'Next · ' + nextDay.title + (checkLength ? '' : ' · ' + nextDay.minutes + ' min')
     : reviewing
       ? 'Your place in the course is saved.'
       : finished
-        ? 'Next · Daily practice'
+        ? 'Next · 15 min · Your first rotation of seven sits'
         : l.light
           ? 'Next · ' + next.title + ' · ' + next.minutes + ' min'
           : 'Same exercise with fewer cues · ' + l.minutes + ' min';
-  const action =
-    reviewing || l.daily
+  const action = checkLength
+    ? 'Keep 15-minute sits'
+    : reviewing || l.daily
       ? 'Done'
       : finished
-        ? 'Finish course'
+        ? 'Begin daily practice'
         : l.light
           ? 'Continue to lesson ' + next.number
           : 'Continue to practice';
   const completed = state.log[0]?.seconds;
+  const question = checkLength
+    ? 'How did 15 minutes feel?'
+    : reviewing || l.daily
+      ? 'Practice complete'
+      : l.question;
+  const hint = checkLength
+    ? 'You’ve finished your first rotation. If 15 minutes feels easy, try five more. You can adjust the length any time.'
+    : l.previous
+      ? 'Your next session follows the updated course.'
+      : finished && !reviewing
+        ? 'Your daily practice will alternate between observing thoughts, caring for others and combining the two. The seventh sit returns to a question.'
+        : l.hint;
   return `<header>${brand}</header><main class="feedback">
    <div class="complete-icon">${renderDial()}${i('check', 46)}</div>
    <div class="eyeline">${completed && completed % 60 === 0 ? completed / 60 + ' min complete' : 'Session complete'}<span></span>${l.title}</div>
-   <h1>${reviewing || l.daily ? 'Practice complete' : l.question}</h1>
-   <p>${l.hint}</p>
+   <h1>${question}</h1>
+   <p>${hint}</p>
    <div class="actions">
      <small>${message}</small>
      <button class="primary" data-act="ready">${action}${i('arrow-right', 19)}</button>
-     ${reviewing || l.daily ? '' : `<button class="flat" data-act="again">${i('rotate-ccw', 17)}Repeat this step</button>`}
+     ${checkLength ? '<button class="flat" data-act="longer">Try 20-minute sits</button>' : ''}
+     ${reviewing || l.short || l.previous ? '' : `<button class="flat" data-act="again">${i('rotate-ccw', 17)}${l.daily ? 'Keep this practice for next time' : 'Repeat this step'}</button>`}
      ${l.light && !reviewing ? '<button class="minor" data-act="support">Review with full guidance</button>' : ''}
    </div></main>`;
 }
@@ -188,8 +251,8 @@ export function progress(state, lesson, tab = 'path') {
       const unlocked = l.index * 2,
         current = level < steps && l.index === limit;
       return `<div class="entry">
-      <div class="entry-no">${current ? l.number : i('check', 17)}</div>
-      <div><b>${l.title}</b><small>${current ? (level % 2 ? 'Practice · ' + l.minutes + ' min' : 'Learn · ' + l.minutes + ' min') : 'Lesson ' + l.number + ' · ' + l.minutes + ' min'}</small></div>
+      <div class="entry-no">${current ? l.number : state.added.includes(l.key) ? '+' : i('check', 17)}</div>
+      <div><b>${l.title}</b><small>${current ? (level % 2 ? 'Practice' : 'Learn') : state.added.includes(l.key) ? 'New in this course' : 'Lesson ' + l.number} · ${l.minutes} min</small></div>
       ${current ? (lesson.step === level ? '<span class="now">Current</span>' : '<button class="link" data-act="current">Return</button>') : `<button class="link" data-act="review:${unlocked}">Review</button>`}
     </div>`;
     })
@@ -203,12 +266,14 @@ export function progress(state, lesson, tab = 'path') {
   const count = (n, name) => '<div><b>' + n + '</b> ' + name + (n === 1 ? '' : 's') + '</div>';
   return sheet(
     'Your progress',
-    `<div class="stats">${count(sessions, 'Session')}${count(minutes, 'Minute')}<div><b>${Math.floor(level / 2)}</b> Lessons done</div></div>
+    `<div class="stats">${count(sessions, 'Session')}${count(minutes, 'Minute')}<div><b>${Math.floor(level / 2) - state.added.length}</b> Lessons done</div></div>
  <div class="choices tabs"><button data-act="progress" aria-pressed="${tab === 'path'}">Lessons</button><button data-act="history" aria-pressed="${tab === 'history'}">History</button></div>
  ${
    tab === 'path'
      ? `
- <p>${level === steps ? 'You’ve completed the course. Keep practising any skill, at your own pace.' : 'Lesson ' + (limit + 1) + ' of ' + course.length + ' · ' + course[limit].chapter}</p>
+ <p>${level === steps ? 'Your seated course is complete. Review any skill here.' : 'Lesson ' + (limit + 1) + ' of ' + course.length + ' · ' + course[limit].chapter}</p>
+ ${level === steps ? `<details><summary>Seven-session rotation ${i('chevron-down', 16)}</summary>${rotation(state.routine)}</details>` : courseOutline(level)}
+ ${state.added.length ? '<p class="note">Your place is saved. A plus marks new lessons you can revisit.</p>' : ''}
  ${trail}
  <button class="menu-item" data-act="notes">${i('book-open', 18)} Lesson guide and sources ${i('chevron-right', 16)}</button>`
      : `
@@ -218,22 +283,120 @@ export function progress(state, lesson, tab = 'path') {
  }`,
   );
 }
+function courseOutline(level) {
+  const chapters = [...new Set(course.map((l) => l.chapter))];
+  return `<details><summary>Where this leads ${i('chevron-down', 16)}</summary>
+    <ol class="pathway">${chapters
+      .map((title) => {
+        const group = course.filter((l) => l.chapter === title);
+        const first = group[0],
+          last = group.at(-1);
+        const here = first.index * 2 <= level && (last.index + 1) * 2 > level;
+        return `<li ${here ? 'aria-current="step"' : ''}><span>${first.number}–${last.number}</span>${title}<small>${first.minutes}–${last.minutes} min</small></li>`;
+      })
+      .join('')}</ol>
+    <p>After the course, rotate through seven sessions at your own pace. Start with a 15-minute sit and add time when you’re ready.</p>
+    ${link('./daily.html', 'Preview without changing progress')}
+  </details>`;
+}
+function rotation(r) {
+  const current = r.count % cycle.length;
+  return `<ol class="pathway">${cycle
+    .map(
+      (item, index) =>
+        `<li ${index === current ? 'aria-current="step"' : ''}>
+      <span>${index < current ? i('check', 16) : index + 1}</span>
+      ${r.overlap && item.key === 'combine' ? 'Hold both in view' : item.title}
+      ${index === current ? '<small>Current</small>' : ''}
+    </li>`,
+    )
+    .join('')}</ol>
+    <p class="note">Each completed sit moves the rotation forward. Missed days never cost you a turn.</p>
+    ${link(source([36, 1022]), 'John’s suggested rotation')}`;
+}
+function demos(a) {
+  return `<p>${a.intro}</p>${a.demos.map(([day, at, label]) => link(source([day, at]), label)).join('')}`;
+}
+export function routinePanel(r) {
+  const l = dailyLesson({ ...r, short: false });
+  const extras = additions
+    .map(
+      (a) => `<div class="addition">
+      <details id="info-${a.id}"><summary>${a.title} <small>+${a.minutes} min</small>${i('chevron-down', 16)}</summary>
+        ${demos(a)}
+      </details>
+      <button class="toggle" aria-label="Include ${a.title}" role="switch" aria-checked="${r.additions.includes(a.id)}" data-act="add:${a.id}"><span></span></button>
+    </div>`,
+    )
+    .join('');
+  return sheet(
+    'Your routine',
+    `
+    <div class="plan-head"><b>Seated practice</b><small>Minutes</small></div>
+    <div class="choices" role="group" aria-label="Minutes per sit">
+      ${durations.map((n) => `<button data-act="duration:${n}" aria-pressed="${r.minutes === n}">${n}</button>`).join('')}
+    </div>
+    <p class="note">Start with 15 minutes. When it feels easy, try five more. The extra time goes to the main exercise.</p>
+    <button class="link short-link" data-act="short">${r.short ? 'Return to your usual routine' : 'Use 5 minutes just this once'}</button>
+    <details id="rotation"><summary>Seven-session rotation ${i('chevron-down', 16)}</summary>${rotation(r)}</details>
+    <details id="extras"><summary>Before and after your sit <small>${l.enabled.length || 'Optional'}</small>${i('chevron-down', 16)}</summary>
+      <p class="note">Try one at a time. Open each exercise for John’s demonstrations. Walking and standing need clear space and open eyes.</p>
+      ${extras}
+      <p class="note">The first four come before sitting. Reading comes afterwards. The app guides shorter versions with natural breathing.</p>
+      ${link(source([82, 1848]), 'See the full order')}
+    </details>
+    <details id="fine"><summary>As practice gets easier ${i('chevron-down', 16)}</summary>
+      ${toggle('sparse', 'Fewer reminders', r.sparse)}
+      <p class="note">Keep the main instructions and leave more uninterrupted time between them.</p>
+      ${toggle('overlap', 'Explore overlap', r.overlap)}
+      <p class="note">Only when changing direction feels natural. On combined days, see if one experience stays in the background as the other comes forward. This can take months. There’s no deadline.</p>
+      ${link(source([36, 881]), 'John on switching and overlap')}
+    </details>
+    <div class="routine-footer">
+      <div class="breakdown" aria-live="polite">${l.minutes === l.sit ? 'Seated practice' : l.sit + ' min seated · ' + (l.minutes - l.sit) + ' min extra'}</div>
+      <button class="primary" data-act="apply">Use ${l.minutes}-minute routine</button>
+    </div>`,
+  );
+}
 export function notes(l, prefs, busy) {
-  const plan = makePlan(l.step);
+  const plan = planFor(l);
   const sequence = plan.track
     .map((c) => `<li><time>${fmt(c.at)}</time><span>${cueText(c, prefs)}</span></li>`)
     .join('');
+  const sections =
+    plan.sections.length > 1
+      ? `<ol class="landmarks">${plan.sections
+          .map(
+            (s, n) =>
+              `<li><span>${s.title}</span><small>${fmt((plan.sections[n + 1]?.start ?? plan.total) - s.start)}</small></li>`,
+          )
+          .join('')}</ol>`
+      : '';
   return sheet(
-    'Lesson guide',
+    l.daily ? 'Practice guide' : 'Lesson guide',
     `
-   <div class="eyeline">${l.daily ? 'Daily practice' : 'Lesson ' + l.number + ' · ' + l.stage} · ${l.minutes} min</div>
+   <div class="eyeline">${l.daily ? dailyLabel(l) : 'Lesson ' + l.number + ' · ' + l.stage} · ${l.minutes} min</div>
    <h3>${l.title}</h3><p>${l.aim}</p>
    <p>${l.why}</p>
+   ${sections}
    <details><summary>${i('audio-lines', 17)}Preview the prompts ${i('chevron-down', 17)}</summary>
      <ol class="script">${sequence}</ol></details>
    ${link(l.source, 'Watch John teach this skill')}
+   ${l.enabled?.map((a) => `<details><summary>${a.title}${i('chevron-down', 16)}</summary>${demos(a)}</details>`).join('') || ''}
    <hr>
-   <p>${l.daily ? 'The daily session brings together skills from the course.' : l.light ? 'Practice follows the same timing with fewer prompts. You can repeat it or revisit the first part.' : 'Each lesson has two parts. Learn the skill first, then practice it with fewer prompts when you’re ready.'}</p>
+   ${
+     l.daily
+       ? !busy
+         ? '<button class="menu-item" data-act="routine">Edit routine ' +
+           i('chevron-right', 16) +
+           '</button>'
+         : ''
+       : '<p>' +
+         (l.light
+           ? 'Practice follows the same timing with fewer prompts. Repeat it or revisit the first part.'
+           : 'Learn the skill first, then practise it with fewer prompts when you’re ready.') +
+         '</p>'
+   }
    ${l.light && !busy ? `<button class="menu-item" data-act="review:${l.step - 1}">${i('rotate-ccw', 18)} Review with full guidance</button>` : ''}
    <button class="menu-item" data-act="about">${i('book-open', 18)} About this course ${i('chevron-right', 16)}</button>`,
   );
@@ -243,10 +406,13 @@ export function about(lesson) {
     'About the course',
     `
     <h3>Meditating with John Vervaeke</h3>
-    <p>This independent adaptation breaks John’s seated practice into twenty lessons. Each adds one skill, then gives you a chance to try it with less guidance.</p>
-    <p>Sessions begin at two minutes and build to a ten-minute daily practice. The length fits the exercise. You can pause, repeat or return to a completed lesson at any time.</p>
-    <p>The wording, pacing and two synthesized voices were created for this app. You can hear John in the original lessons.</p>
+    <p>This independent adaptation starts with a two-minute exercise. Across ${course.length} lessons, you’ll learn a familiar way to settle, then practise observation, care for others and moving between them.</p>
+    <p>After the lessons, a rotation of seven sits begins at 15 minutes. You can add time, movement, two sung notes and reading. The schedule follows your progress, so you can always pick up where you left off.</p>
+    <p>The scripts, pacing, short readings and two synthetic voices were created for this app. John teaches the original exercises in the linked videos.</p>
     ${link(lesson.source, 'Watch the current lesson')}
+    ${link(source([1, 2214]), 'How long to sit')}
+    ${link(source([5, 1287]), 'When to add time')}
+    ${link(source([74, 1702]), 'Choosing a routine')}
     ${link('https://www.youtube.com/playlist?list=PLND1JCRq8VujAHvDA482SXF1cJTQrwlx3', 'Original series on YouTube')}
     <p class="note">If you feel uncomfortable, open your eyes and take a break. Your history stays in this browser.</p>`,
   );

@@ -932,6 +932,167 @@ small {
 .passes .done svg {
   stroke-width: 2.5px;
 }
+.routine-link {
+  min-height: 42px;
+  border: 1px solid var(--line);
+  background: #fffefa;
+  border-radius: 28px;
+  padding: 0 17px;
+  margin-top: 7px;
+  font-size: 14.5px;
+  letter-spacing: -0.015em;
+  box-shadow: var(--shadow);
+}
+.routine-link:hover {
+  border-color: #c0b9a9;
+}
+.browse {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: -14px auto;
+}
+.browse .round {
+  color: var(--accent);
+}
+.browse [data-act='browse:previous'] svg {
+  transform: rotate(180deg);
+}
+header a.flat {
+  font-weight: 580;
+}
+@media (max-width: 440px) {
+  header a.flat {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+  header a.flat svg {
+    display: none;
+  }
+}
+.plan-head,
+.landmarks li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.plan-head {
+  margin: 10px 0;
+}
+.plan-head b {
+  font-weight: 610;
+}
+.landmarks,
+.pathway {
+  list-style: none;
+  margin: 16px 0;
+  padding: 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.landmarks {
+  background: var(--paper);
+  border-radius: 16px;
+  padding: 9px 17px;
+}
+.landmarks li {
+  padding: 6px 0;
+}
+.landmarks small,
+.pathway small {
+  font-size: 13px;
+}
+.pathway {
+  margin-top: 0;
+}
+.pathway li {
+  display: flex;
+  align-items: center;
+  padding: 10px 4px;
+  gap: 14px;
+}
+.pathway li[aria-current] {
+  font-weight: 650;
+  color: var(--accent);
+}
+.pathway li span {
+  min-width: 20px;
+  color: var(--mute);
+  font-size: 13px;
+}
+.pathway small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.short-link {
+  margin: -5px 0 8px;
+}
+.addition {
+  position: relative;
+}
+.addition .toggle {
+  position: absolute;
+  top: 3px;
+  right: 0;
+  padding-left: 8px;
+  min-height: 50px;
+  border: none;
+}
+.addition summary {
+  margin-right: 57px;
+}
+.addition details[open] {
+  padding-bottom: 12px;
+}
+.sheet summary small {
+  white-space: nowrap;
+  font-weight: 450;
+}
+.sheet .routine-footer {
+  position: sticky;
+  bottom: -1px;
+  background: #fffefa;
+  border-top: 1px solid var(--line);
+  padding: 13px 0 18px;
+  text-align: center;
+  margin-bottom: -16px;
+}
+.routine-footer .primary {
+  margin-top: 9px;
+}
+.breakdown {
+  color: var(--mute);
+  font-size: 14px;
+}
+#passage {
+  white-space: pre-line;
+  text-wrap: balance;
+  color: var(--ink);
+  line-height: 1.45;
+  font-size: clamp(22px, 3.75dvh, 38px);
+  letter-spacing: -0.035em;
+  max-width: 640px;
+  padding: 2vh 8px;
+}
+.reading .dial {
+  --dial: clamp(110px, 18dvh, 180px);
+}
+.reading .dial .unit {
+  display: none;
+}
+.reading .words p {
+  font-size: clamp(16px, 2.2vh, 20px);
+  color: var(--mute);
+}
+.reading .words {
+  min-height: 3.5em;
+}
+dialog:has(.routine-footer) {
+  max-width: min(476px, 94vw);
+  scroll-padding-bottom: 110px;
+}
 .passes .done + li:before {
   background: #d67d57;
 }
@@ -967,8 +1128,20 @@ small {
 .sheet details summary svg:last-child {
   margin-left: auto;
 }
-.sheet details[open] summary svg:last-child {
+.sheet details[open] > summary svg:last-child {
   transform: rotate(180deg);
+}
+.sheet:has(.routine-footer) details {
+  margin: 0;
+  border-bottom: none;
+}
+.sheet:has(.routine-footer) details[open] {
+  padding-bottom: 8px;
+}
+.sheet .addition details summary {
+  flex-wrap: wrap;
+  column-gap: 7px;
+  row-gap: 2px;
 }
 .script {
   list-style: none;

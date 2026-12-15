@@ -43,7 +43,7 @@ self.addEventListener('activate', (event) =>
       for (const page of await openPages()) {
         const pageURL = new URL(page.url);
         if (
-          [scope, url('index.html'), url('course.html')].includes(pageURL.origin + pageURL.pathname) &&
+          [scope, url('index.html'), url('course.html'), url('daily.html')].includes(pageURL.origin + pageURL.pathname) &&
           ['', '#library', '#history', '#practice'].includes(pageURL.hash)
         ) {
           page.navigate(page.url).catch(() => {});

@@ -6,6 +6,7 @@ import {
   steps,
   describe,
   makePlan,
+  planFor,
   cueAt,
   decide,
   startStep,
@@ -15,6 +16,8 @@ import {
 } from '../web/protocol.js';
 import { cues } from '../web/cues.js';
 import {
+  migrate,
+  currentLesson,
   restore,
   complete,
   respond,
@@ -26,32 +29,69 @@ import {
   clearHistory,
 } from '../web/course-state.js';
 
-test('Lesson timing belongs to the exercise, even with an old 60 minute preference', () => {
+import { additions, cycle, durations, routineSettings } from '../web/routine.js';
+
+const lengths = {};
+for (const voice of Object.keys(voiceNames)) {
+  const dir = 'web/audio/' + voice;
+  assert.deepEqual(
+    readdirSync(dir).sort(),
+    Object.keys(cues)
+      .map((k) => k + '.mp3')
+      .sort(),
+  );
+  for (const name of Object.keys(cues)) {
+    const bytes = statSync(dir + '/' + name + '.mp3').size;
+    assert.ok(bytes > 13000, name);
+    // Local narration is encoded at 80 kbit/s CBR, including header and padding.
+    lengths[name] = Math.max(lengths[name] || 0, bytes / 10000);
+  }
+}
+function checkTrack(plan, minutes, maxGap = Infinity) {
+  assert.equal(plan.total, minutes * 60);
+  assert.equal(plan.track[0].at, 0);
+  assert.equal(plan.track.at(-1).at, plan.total - 10);
+  plan.track.forEach((c, i) => {
+    assert.ok(c.text && c.text === cues[c.key]);
+    assert.equal(cueAt(plan, c.at), i, c.key);
+    if (i) assert.equal(cueAt(plan, c.at - 0.001), i - 1);
+    const slot = (plan.track[i + 1]?.at ?? plan.total) - c.at;
+    assert.ok(slot <= maxGap, 'Long gap at ' + c.key + ': ' + slot);
+    assert.ok(
+      lengths[c.key] + (i === plan.track.length - 1 ? 0.5 : 4) < slot,
+      c.key + ' needs ' + lengths[c.key] + 's in ' + slot + 's',
+    );
+  });
+  for (const [index, section] of plan.sections.entries()) {
+    assert.ok(section.title && section.start >= 0 && section.start < plan.total);
+    if (index) assert.ok(section.start > plan.sections[index - 1].start);
+  }
+}
+const keys = (p) => p.track.map((c) => c.key);
+function ordered(plan, sequence) {
+  let last = -1;
+  for (const k of sequence) {
+    const index = keys(plan).indexOf(k);
+    assert.ok(index > last, 'Missing or out of order: ' + k + ' in ' + keys(plan));
+    last = index;
+  }
+}
+const start = ['arrive', 'centre', 'scanA', 'scanB', 'scanC', 'ground', 'rhythm'];
+
+test('Each lesson builds on prior skills at its own pace', () => {
   assert.ok(!('minutes' in settings({ minutes: 60 })));
-  assert.equal(describe(0).title, 'Return to the breath');
   assert.deepEqual(
     course.map((l) => l.minutes),
-    [2, 2, 3, 3, 4, 4, 4, 4, 5, 5, 5, 6, 5, 6, 6, 3, 7, 8, 9, 10],
+    [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 12, 13, 13, 14, 14, 15, 15, 15, 15, 18],
   );
-  assert.equal(makePlan(0, 60).total, 120);
-  assert.deepEqual(
-    makePlan(0).track.map((c) => c.key),
-    ['arrive', 'breathA', 'breathC', 'breathB', 'leave'],
-  );
-  assert.deepEqual(
-    makePlan(1).track.map((c) => c.key),
-    ['arrive', 'breathA', 'breathC', 'leave'],
-  );
+  assert.equal(makePlan(0, { minutes: 60 }).total, 120);
   assert.throws(() => makePlan(-1));
   assert.throws(() => makePlan(steps + 1));
   const paused = restore({ prefs: { minutes: 60 }, active: { step: 0, minutes: 60, elapsed: 900 } });
   assert.deepEqual(paused.active, { step: 0, minutes: 2, elapsed: 30 });
   assert.equal(restore({ active: { step: 0, minutes: 1, elapsed: 45 } }).active.elapsed, 45);
   assert.deepEqual(restore(paused), paused);
-});
-test('The quieter pass still teaches the goal and retains the same landmarks', () => {
-  const known = new Set(['arrive', 'leave']);
-  const essential = [
+  const core = [
     'breathC',
     'nameB',
     'seatB',
@@ -59,114 +99,57 @@ test('The quieter pass still teaches the goal and retains the same landmarks', (
     'fieldA',
     'tallyA',
     'freshA',
+    'quiet',
     'selfA',
     'closeA',
     'strangerA',
     'frictionC',
     'everyoneA',
     'askB',
+    'senseB',
+    'moodB',
     'changeA',
     'responseA',
     'lifeB',
     'passA',
     'spaceA',
+    'before',
+    'wider',
     'switchB',
-    'togetherA',
   ];
   for (const l of course) {
     assert.match(l.source, /^https:\/\/www.youtube.com\/watch\?v=[\w-]{11}&t=\d+s$/);
     assert.ok(l.aim && l.question && l.hint && l.why && l.practice && l.aim !== l.practice);
     const learn = makePlan(2 * l.index),
       practice = makePlan(2 * l.index + 1);
-    assert.equal(learn.total, practice.total);
     assert.ok(learn.track.length > practice.track.length, l.key);
-    const current = ['A', 'B', 'C'].map((s) => l.key + s);
-    for (const c of learn.track)
-      assert.ok(known.has(c.key) || current.includes(c.key), 'premature ' + c.key);
-    for (const key of current)
-      assert.ok(
-        learn.track.some((c) => c.key === key),
-        key,
-      );
     for (const c of practice.track) assert.ok(learn.track.some((x) => x.key === c.key && x.at === c.at));
-    assert.ok(practice.track.some((c) => c.key === essential[l.index]));
-    for (const track of [learn.track, practice.track]) {
-      const names = track.map((c) => c.key);
-      for (const [cue, prior] of [
-        ['freshA', 'tallyA'],
-        ['spaceA', 'passA'],
-        ['everyoneA', 'selfA'],
-        ['closeA', 'selfA'],
-        ['switchB', 'spaceA'],
-        ['switchB', 'everyoneA'],
-        ['togetherA', 'switchB'],
-        ['responseA', 'changeA'],
-        ['seatC', 'seatB'],
-      ]) {
-        if (names.includes(cue))
-          assert.ok(
-            names.includes(prior) && names.indexOf(prior) < names.indexOf(cue),
-            l.key + ' missing ' + prior,
-          );
+    for (const p of [learn, practice]) {
+      checkTrack(p, l.minutes, l.index < 3 ? 70 : l.index < 7 ? 100 : 155);
+      assert.ok(keys(p).includes(core[l.index]), l.key);
+      if (l.index >= 7) ordered(p, [...start, 'tallyA', 'soft', core[l.index]]);
+      if (l.index < 19) assert.ok(!keys(p).includes('passA'));
+      if (l.index < 20) assert.ok(!keys(p).includes('spaceA'));
+      if (l.index < 23) assert.ok(!keys(p).includes('switchB'));
+      assert.ok(!keys(p).includes('togetherA'));
+      if (l.key === 'switch') {
+        ordered(p, ['selfA', 'everyoneA', 'passA', 'spaceA', 'switchB', 'switchC', 'switchLong']);
+        assert.ok(p.total - p.track.find((c) => c.key === 'switchB').at >= 7 * 60);
       }
     }
-    current.forEach((k) => known.add(k));
   }
   assert.doesNotMatch(
     JSON.stringify([course, cues]),
     /awakening|spiritual|vipassana|metta\b|mantra|chakra|prayer|buddha/i,
   );
 });
+
 test('The visual instructions work with the sound off', () => {
   for (const opts of [{ guide: 'voice', volume: 0 }, { guide: 'bells' }, { guide: 'silent' }]) {
     assert.match(cueText(makePlan(0).track[0], opts), /screen/);
     assert.doesNotMatch(cueText(makePlan(0).track.at(-1), opts), /eyes/);
   }
 });
-test('Every cue fits both local narrators, with room to practice between cues', () => {
-  const used = new Set(),
-    lengths = {};
-  for (const voice of Object.keys(voiceNames)) {
-    const dir = 'web/audio/' + voice;
-    assert.deepEqual(
-      readdirSync(dir).sort(),
-      Object.keys(cues)
-        .map((k) => k + '.mp3')
-        .sort(),
-    );
-    for (const name of Object.keys(cues)) {
-      const file = dir + '/' + name + '.mp3',
-        bytes = statSync(file).size;
-      assert.ok(bytes > 13000, file);
-      // All course narration is encoded at 80 kbit/s CBR. This includes the header and padding.
-      lengths[name] = Math.max(lengths[name] || 0, bytes / 10000);
-    }
-  }
-  for (let step = 0; step <= steps; step++) {
-    {
-      const minutes = describe(step).minutes;
-      const plan = makePlan(step);
-      assert.equal(plan.total, minutes * 60);
-      assert.equal(plan.track[0].at, 0);
-      assert.equal(plan.track.at(-1).at, plan.total - 10);
-      plan.track.forEach((c, i) => {
-        used.add(c.key);
-        assert.ok(c.text && c.text === cues[c.key]);
-        assert.equal(cueAt(plan, c.at), i);
-        if (i) assert.equal(cueAt(plan, c.at - 0.001), i - 1);
-        const slot = (plan.track[i + 1]?.at ?? plan.total) - c.at;
-        assert.ok(slot <= (step < 4 ? 65 : step < 14 ? 95 : 125), 'Long gap at ' + step + ' ' + c.key);
-        assert.ok(
-          lengths[c.key] + (c.key === 'leave' ? 0.5 : 4) < slot,
-          c.key + ' needs ' + lengths[c.key] + 's in ' + slot + 's',
-        );
-      });
-    }
-  }
-  assert.deepEqual([...used].sort(), Object.keys(cues).sort());
-  assert.ok(readFileSync('web/audio/bell.mp3').length > 10000);
-});
-
 test('Readiness is required on every step, including after a reload', () => {
   let state = restore();
   for (let step = 0; step < steps; step++) {
@@ -203,21 +186,110 @@ test('Readiness is required on every step, including after a reload', () => {
   assert.equal(decide(2, 2, 'support'), 2);
 });
 
-test('Ongoing practice only opens after the course and only uses previously learned cues', () => {
-  const learned = new Set();
+test('The seven sessions repeat only after each full practice is accepted', () => {
+  let state = restore({ level: steps });
   for (let i = 0; i < steps; i++) {
     assert.equal(startStep(i, steps), i);
-    assert.equal(restore({ level: i, active: { step: steps, minutes: 1, elapsed: 0 } }).active, null);
-    makePlan(i).track.forEach((c) => learned.add(c.key));
+    assert.equal(restore({ level: i, active: { step: steps, minutes: 15, elapsed: 0 } }).active, null);
   }
-  assert.equal(makePlan(steps).total, 600);
-  makePlan(steps).track.forEach((c) => assert.ok(learned.has(c.key)));
-  const daily = restore({ level: steps, active: { step: steps, minutes: 5, elapsed: 171 } });
-  complete(daily);
-  assert.equal(titleFor(daily.log[0]), 'Daily practice');
-  respond(daily, 'ready');
-  assert.equal(daily.level, steps);
-  assert.equal(daily.pending, null);
+  for (let i = 0; i < 14; i++) {
+    const l = currentLesson(state);
+    assert.equal(l.day, i % 7);
+    assert.equal(l.key, ['observe', 'care', 'combine', 'observe', 'care', 'combine', 'inquire'][i % 7]);
+    assert.equal(l.minutes, 15);
+    assert.ok(!keys(planFor(l)).includes('togetherA'));
+    for (const answer of ['again', 'ready']) {
+      state.active = { step: steps, minutes: 15, elapsed: 500 };
+      complete(state);
+      state = restore(state);
+      assert.equal(state.routine.count, i);
+      assert.equal(titleFor(state.log[0]), l.title);
+      respond(state, answer);
+      respond(state, answer);
+      assert.equal(state.routine.count, answer === 'again' ? i : i + 1);
+    }
+  }
+  clearHistory(state);
+  assert.equal(state.routine.count, 14);
+  state.routine = routineSettings({ count: 3, minutes: 20, additions: ['walk', 'read'], short: true });
+  assert.equal(currentLesson(state).minutes, 5);
+  state.active = { step: steps, minutes: 5, elapsed: 72 };
+  complete(state);
+  assert.equal(titleFor(state.log[0]), 'A short return');
+  respond(state, 'ready');
+  assert.equal(currentLesson(state).minutes, 29);
+  assert.equal(state.routine.count, 3);
+  assert.equal(currentLesson(state).day, 3);
+});
+
+test('Both voices fit every combination of days, lengths, guidance and optional practices', () => {
+  const used = new Set();
+  for (let step = 0; step < steps; step++) keys(makePlan(step)).forEach((k) => used.add(k));
+  checkTrack(makePlan(steps, { short: true }), 5);
+  for (const count of cycle.keys())
+    for (const minutes of durations)
+      for (const sparse of [false, true])
+        for (const overlap of [false, true])
+          for (let mask = 0; mask < 2 ** additions.length; mask++) {
+            const added = additions.filter((a, i) => mask & (1 << i));
+            const r = { count, minutes, sparse, overlap, additions: added.map((a) => a.id).reverse() };
+            const l = describe(steps, r),
+              p = planFor(l);
+            checkTrack(p, minutes + added.reduce((s, a) => s + a.minutes, 0));
+            keys(p).forEach((k) => used.add(k));
+            ordered(p, [...start, 'alert']);
+            assert.equal(keys(p).includes('togetherA'), l.key === 'combine' && overlap);
+            if (l.key === 'combine') ordered(p, ['everyoneA', 'passA', 'spaceA', 'switchB', 'switchC']);
+            else assert.ok(!keys(p).includes('switchB'));
+            assert.equal(keys(p).includes('sitDown'), !!(mask & 3));
+            assert.equal(
+              p.sections.filter((s) => added.some((a) => a.title === s.title)).length,
+              added.length,
+            );
+            if (mask === 31)
+              ordered(p, [
+                'walkStart',
+                'standStart',
+                'sitDown',
+                'sitMove',
+                'toneStart',
+                'arrive',
+                'readStart',
+                'readNext',
+                'readEnd',
+              ]);
+          }
+  assert.deepEqual([...used].sort(), Object.keys(cues).sort());
+  assert.ok(readFileSync('web/audio/bell.mp3').length > 10000);
+});
+
+test('Saved sessions keep the old timing while new sessions use the expanded course', () => {
+  const times = [2, 2, 3, 3, 4, 4, 4, 4, 5, 5, 5, 6, 5, 6, 6, 3, 7, 8, 9, 10, 10];
+  for (let step = 0; step <= 40; step++) {
+    const minutes = times[Math.floor(step / 2)];
+    const s = restore(migrate({ level: step, active: { step, minutes, elapsed: minutes * 60 - 5 } }));
+    const l = currentLesson(s);
+    assert.equal(l.previous, true);
+    checkTrack(planFor(l), minutes);
+    assert.equal(s.active.elapsed, minutes * 60 - 5);
+    complete(s);
+    assert.equal(s.log[0].seconds, minutes * 60);
+    assert.equal(titleFor(s.log[0]), l.title);
+    assert.equal(currentLesson(restore(s)).title, l.title);
+    respond(s, 'ready');
+    assert.ok(!currentLesson(s).previous);
+    assert.equal(s.routine.count, 0);
+  }
+  const upgraded = migrate({
+    level: 40,
+    log: [{ step: 38, date: 10, seconds: 600 }],
+    prefs: { voice: 'cedar' },
+  });
+  assert.equal(upgraded.level, steps);
+  assert.equal(currentLesson(upgraded).minutes, 15);
+  assert.equal(titleFor(upgraded.log[0]), 'Hold both in view');
+  assert.equal(upgraded.prefs.voice, 'cedar');
+  assert.deepEqual(upgraded.added, ['foundation', 'sense', 'mood', 'observe', 'care']);
 });
 
 test('Invalid stored sessions cannot skip or break a lesson', () => {
