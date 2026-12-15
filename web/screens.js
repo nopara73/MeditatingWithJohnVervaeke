@@ -1,7 +1,7 @@
 import { icon as i } from './icons.js';
 import { renderDial } from './dial.js';
 import { totals, titleFor } from './course-state.js';
-import { durations, describe, course, voiceNames, modes, steps, fmt } from './protocol.js';
+import { makePlan, cueText, describe, course, voiceNames, modes, steps, fmt } from './protocol.js';
 
 const btn = (act, title, glyph, style = 'round', size = 20) =>
   `<button type="button" class="${style}" data-act="${act}" aria-label="${title}" title="${title}">${i(glyph, size)}</button>`;
@@ -21,59 +21,64 @@ function header(live = false) {
    live
      ? `${document.fullscreenEnabled ? btn('fullscreen', 'Full screen', 'maximize', 'round bare') : ''}`
      : `
+ <button class="flat notes" data-act="notes" aria-label="Lesson guide">${i('book-open', 18)}<span>Lesson guide</span></button>
  <button class="flat progress" data-act="progress" aria-label="Progress">${i('chart-no-axes-column', 19)}<span>Progress</span></button>`
  }
  ${btn('settings', 'Settings', 'settings', 'round bare', 21)}</nav></header>`;
 }
 export function guide(prefs, light) {
   const summary =
-    prefs.guide === 'voice'
-      ? voiceNames[prefs.voice] + (light ? ' · Fewer reminders' : ' · Guided')
-      : modes[prefs.guide];
+    prefs.guide !== 'silent' && prefs.volume === 0
+      ? 'Muted'
+      : prefs.guide === 'voice'
+        ? voiceNames[prefs.voice] + (light ? ' · Fewer cues' : ' · Guided')
+        : modes[prefs.guide];
   return `<button class="guide" data-act="audio" aria-label="Audio settings, ${summary}">
- ${i(prefs.guide === 'voice' ? 'audio-lines' : prefs.guide === 'bells' ? 'bell' : 'volume-x', 18)}
+ ${i(prefs.volume === 0 ? 'volume-x' : prefs.guide === 'voice' ? 'audio-lines' : prefs.guide === 'bells' ? 'bell' : 'volume-x', 18)}
  ${summary}${i('chevron-down', 15)}</button>`;
 }
 function timer(content) {
   return `<div class="dial">${renderDial()}<div class="middle">${content}</div></div>`;
 }
-export function home(state, lesson) {
+function milestones(l) {
+  return `<ol class="passes" aria-label="Parts of this lesson">
+    <li ${l.light ? 'class="done"' : 'aria-current="step"'}><span>${l.light ? i('check', 14) : 1}</span>Learn</li>
+    <li ${l.light ? 'aria-current="step"' : ''}><span>2</span>Practice</li>
+ </ol>`;
+}
+export function home(state, l) {
   const { prefs, active } = state;
-  const reviewing = lesson.step < state.level;
-  const mins = active ? active.minutes : prefs.minutes;
-  const selected = durations.indexOf(mins);
-  const remaining = active ? Math.ceil(mins * 60 - active.elapsed) : 0;
+  const reviewing = l.step < state.level;
+  const remaining = active ? Math.ceil(l.minutes * 60 - active.elapsed) : 0;
+  const subtitle = active ? 'Paused' : reviewing ? 'Review' : l.chapter;
+  const action = active
+    ? 'Resume session'
+    : reviewing
+      ? 'Start review'
+      : l.daily || l.light
+        ? 'Start practice'
+        : 'Start lesson';
+  const back =
+    state.level === steps ? 'daily practice' : state.level % 2 ? 'practice' : 'current lesson';
   return (
     header() +
     `<main class="home">
   <div class="intro">
-    ${label(lesson, reviewing)}
-    <h1>${lesson.title}</h1>
-    <p>${active ? 'Your session is paused. Pick up where you left off.' : lesson.aim}</p>
+    <div class="eyeline">${l.daily ? (active ? 'Paused' : 'Course complete') : 'Lesson ' + l.number + '<span></span>' + subtitle}</div>
+    <h1>${l.title}</h1>
+    <p>${l.aim}</p>
   </div>
   <section class="instrument" aria-label="Session duration">
-    <div class="adjust">
-      ${active ? '' : btn('less', 'Shorter session', 'minus', 'round stepper', 22)}
-      ${timer(active ? `<strong class="clock">${fmt(remaining)}</strong><div class="unit">Remaining</div>` : `<output class="value" for="minutes" id="amount">${mins}</output><div class="unit" id="unit">${mins === 1 ? 'Minute' : 'Minutes'}</div>`)}
-      ${active ? '' : btn('more', 'Longer session', 'plus', 'round stepper', 22)}
-    </div>
-    ${
-      active
-        ? ''
-        : `<div class="scale">
-      <input type="range" aria-label="Session length" min="0" max="${durations.length - 1}" step="1" value="${selected}" id="minutes">
-      <div class="ticks">${durations.map((n, j) => `<button data-act="time:${j}" aria-label="${n} minute${n === 1 ? '' : 's'}" style="left:${(100 * j) / (durations.length - 1)}%">${n}</button>`).join('')}</div>
-    </div>`
-    }
+   ${timer(active ? `<strong class="clock">${fmt(remaining)}</strong><div class="unit">Remaining</div>` : `<strong class="value" id="amount">${l.minutes}</strong><div class="unit">Minutes</div>`)}
+   ${!l.daily && !reviewing ? milestones(l) : ''}
   </section>
   <div class="actions">
-    <button class="primary" data-act="start">${i('play', 19)}${active ? 'Resume session' : reviewing ? 'Start review' : 'Start session'}</button>
-    ${active ? '<button class="flat muted" data-act="discard">Discard paused session</button>' : reviewing ? '<button class="flat muted" data-act="current">Return to ' + (state.level === steps ? 'daily practice' : 'current lesson') + '</button>' : guide(prefs, lesson.light)}
+    <button class="primary" data-act="start">${i('play', 19)}${action}</button>
+    ${active ? '<button class="flat muted" data-act="discard">Discard paused session</button>' : reviewing ? '<button class="flat muted" data-act="current">Return to ' + back + '</button>' : guide(prefs, l.light)}
   </div>
  </main>`
   );
 }
-
 export function player(state, lesson) {
   const { prefs } = state;
   return (
@@ -96,29 +101,38 @@ export function player(state, lesson) {
   );
 }
 export function feedback(state) {
-  const lesson = describe(state.pending),
-    reviewing = lesson.step !== state.level || lesson.daily;
-  const next = state.level + 1;
-  const finished = next === steps;
-  const message = lesson.daily
+  const l = describe(state.pending),
+    reviewing = l.step !== state.level;
+  const finished = state.level === steps - 1;
+  const next = reviewing || l.daily ? null : describe(state.level + 1);
+  const message = l.daily
     ? 'Take a moment before returning to your day.'
     : reviewing
       ? 'Your place in the course is saved.'
       : finished
-        ? 'Next, bring these skills together in your daily practice.'
-        : lesson.light
-          ? 'Next lesson · ' + describe(next).title
-          : 'Next · Same skill, fewer reminders';
+        ? 'Next · Daily practice'
+        : l.light
+          ? 'Next · ' + next.title + ' · ' + next.minutes + ' min'
+          : 'Same exercise with fewer cues · ' + l.minutes + ' min';
+  const action =
+    reviewing || l.daily
+      ? 'Done'
+      : finished
+        ? 'Finish course'
+        : l.light
+          ? 'Continue to lesson ' + next.number
+          : 'Continue to practice';
+  const completed = state.log[0]?.seconds;
   return `<header>${brand}</header><main class="feedback">
    <div class="complete-icon">${renderDial()}${i('check', 46)}</div>
-   <div class="eyeline">${state.log.length ? state.log[0].seconds / 60 + ' min complete' : 'Session complete'}<span></span>${lesson.title}</div>
-   <h1>${reviewing ? 'Practice complete' : lesson.question}</h1>
-   <p>${lesson.hint}</p>
+   <div class="eyeline">${completed && completed % 60 === 0 ? completed / 60 + ' min complete' : 'Session complete'}<span></span>${l.title}</div>
+   <h1>${reviewing || l.daily ? 'Practice complete' : l.question}</h1>
+   <p>${l.hint}</p>
    <div class="actions">
      <small>${message}</small>
-     <button class="primary" data-act="ready">${reviewing ? 'Done' : finished ? 'Finish course' : lesson.light ? 'Yes, next lesson' : 'Yes, I’m ready'}${i('arrow-right', 19)}</button>
-     ${reviewing ? '' : `<button class="flat" data-act="again">${i('rotate-ccw', 17)}Repeat this step</button>`}
-     ${lesson.light && !reviewing ? '<button class="minor" data-act="support">Go back to full guidance</button>' : ''}
+     <button class="primary" data-act="ready">${action}${i('arrow-right', 19)}</button>
+     ${reviewing || l.daily ? '' : `<button class="flat" data-act="again">${i('rotate-ccw', 17)}Repeat this step</button>`}
+     ${l.light && !reviewing ? '<button class="minor" data-act="support">Review with full guidance</button>' : ''}
    </div></main>`;
 }
 
@@ -150,7 +164,7 @@ export function options(prefs, compact = false) {
              )
              .join('')}</div>
      ${btn('preview', 'Preview voice', 'play', 'round', 17)}</div>
-     <p class="note">The cues use a synthesized voice. John’s original teaching is linked in the lesson notes.</p>`
+     <p class="note">The cues use a synthesized voice. John’s original teaching is linked in the lesson guide.</p>`
          : guide === 'bells'
            ? '<p class="note">A bell at the start and end. Instructions stay on screen.</p>'
            : '<p class="note">Instructions stay on screen with all audio off.</p>'
@@ -159,7 +173,7 @@ export function options(prefs, compact = false) {
      ${guide === 'voice' ? toggle('bells', 'Start and end bells', prefs.bells) : ''}
      ${compact ? '' : toggle('clock', 'Show remaining time', prefs.clock)}
    </div>
-   ${compact ? '' : '<button class="menu-item" data-act="about">' + i('book-open', 18) + ' Lesson notes and sources ' + i('chevron-right', 16) + '</button>'}
+   ${compact ? '' : '<button class="menu-item" data-act="notes">' + i('book-open', 18) + ' Lesson guide and sources ' + i('chevron-right', 16) + '</button>'}
    <button class="primary" data-act="close">Done</button>`,
   );
 }
@@ -175,7 +189,7 @@ export function progress(state, lesson, tab = 'path') {
         current = level < steps && l.index === limit;
       return `<div class="entry">
       <div class="entry-no">${current ? l.number : i('check', 17)}</div>
-      <div><b>${l.title}</b><small>${current ? (level % 2 ? 'Practice · Fewer reminders' : 'Learn · Full guidance') : 'Lesson ' + l.number + ' · Completed'}</small></div>
+      <div><b>${l.title}</b><small>${current ? (level % 2 ? 'Practice · ' + l.minutes + ' min' : 'Learn · ' + l.minutes + ' min') : 'Lesson ' + l.number + ' · ' + l.minutes + ' min'}</small></div>
       ${current ? (lesson.step === level ? '<span class="now">Current</span>' : '<button class="link" data-act="current">Return</button>') : `<button class="link" data-act="review:${unlocked}">Review</button>`}
     </div>`;
     })
@@ -183,20 +197,20 @@ export function progress(state, lesson, tab = 'path') {
   const entries = log
     .map(
       (item) =>
-        `<div class="entry"><div><b>${titleFor(item)}</b><small>${new Date(item.date).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' })}</small></div><small>${Math.round(item.seconds / 60)} min</small></div>`,
+        `<div class="entry"><div><b>${titleFor(item)}</b><small>${item.step === null ? '' : describe(item.step).stage + ' · '}${new Date(item.date).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' })}</small></div><small>${item.seconds % 60 === 0 ? item.seconds / 60 + ' min' : fmt(item.seconds)}</small></div>`,
     )
     .join('');
   const count = (n, name) => '<div><b>' + n + '</b> ' + name + (n === 1 ? '' : 's') + '</div>';
   return sheet(
     'Your progress',
-    `<div class="stats">${count(sessions, 'Session')}${count(minutes, 'Minute')}${count(Math.floor(level / 2), 'Lesson')}</div>
+    `<div class="stats">${count(sessions, 'Session')}${count(minutes, 'Minute')}<div><b>${Math.floor(level / 2)}</b> Lessons done</div></div>
  <div class="choices tabs"><button data-act="progress" aria-pressed="${tab === 'path'}">Lessons</button><button data-act="history" aria-pressed="${tab === 'history'}">History</button></div>
  ${
    tab === 'path'
      ? `
- <p>${level === steps ? 'You’ve completed the course. Keep practising any skill, at your own pace.' : 'Learn one skill, then practise it with fewer reminders. Move on whenever you feel ready.'}</p>
+ <p>${level === steps ? 'You’ve completed the course. Keep practising any skill, at your own pace.' : 'Lesson ' + (limit + 1) + ' of ' + course.length + ' · ' + course[limit].chapter}</p>
  ${trail}
- <button class="menu-item" data-act="about">${i('book-open', 18)} Lesson notes and sources ${i('chevron-right', 16)}</button>`
+ <button class="menu-item" data-act="notes">${i('book-open', 18)} Lesson guide and sources ${i('chevron-right', 16)}</button>`
      : `
  ${entries || '<p>Completed sessions will appear here. Your first exercise is ready whenever you are.</p>'}
  <p class="note">Progress is saved in this browser only.</p>
@@ -204,18 +218,36 @@ export function progress(state, lesson, tab = 'path') {
  }`,
   );
 }
+export function notes(l, prefs, busy) {
+  const plan = makePlan(l.step);
+  const sequence = plan.track
+    .map((c) => `<li><time>${fmt(c.at)}</time><span>${cueText(c, prefs)}</span></li>`)
+    .join('');
+  return sheet(
+    'Lesson guide',
+    `
+   <div class="eyeline">${l.daily ? 'Daily practice' : 'Lesson ' + l.number + ' · ' + l.stage} · ${l.minutes} min</div>
+   <h3>${l.title}</h3><p>${l.aim}</p>
+   <p>${l.why}</p>
+   <details><summary>${i('audio-lines', 17)}Preview the prompts ${i('chevron-down', 17)}</summary>
+     <ol class="script">${sequence}</ol></details>
+   ${link(l.source, 'Watch John teach this skill')}
+   <hr>
+   <p>${l.daily ? 'The daily session brings together skills from the course.' : l.light ? 'Practice follows the same timing with fewer prompts. You can repeat it or revisit the first part.' : 'Each lesson has two parts. Learn the skill first, then practice it with fewer prompts when you’re ready.'}</p>
+   ${l.light && !busy ? `<button class="menu-item" data-act="review:${l.step - 1}">${i('rotate-ccw', 18)} Review with full guidance</button>` : ''}
+   <button class="menu-item" data-act="about">${i('book-open', 18)} About this course ${i('chevron-right', 16)}</button>`,
+  );
+}
 export function about(lesson) {
   return sheet(
-    'Lesson notes',
+    'About the course',
     `
-    <div class="eyeline">${lesson.daily ? 'Course complete' : 'Lesson ' + lesson.number}</div>
-    <h3>${lesson.title}</h3><p>${lesson.aim} ${lesson.hint}</p>
-    ${link(lesson.source, 'Watch John teach this skill')}
-    <hr>
-    <h3>About the course</h3>
-    <p>This is an independent adaptation of John Vervaeke’s meditation series. The twenty lessons break down his seated practice into smaller steps. The wording, pacing and synthesized guidance are original to this app.</p>
-    <p>Choose as much time as you have. A longer session gives you more quiet time with the same skill. If you’re uncomfortable, open your eyes and take a break.</p>
+    <h3>Meditating with John Vervaeke</h3>
+    <p>This independent adaptation breaks John’s seated practice into twenty lessons. Each adds one skill, then gives you a chance to try it with less guidance.</p>
+    <p>Sessions begin at two minutes and build to a ten-minute daily practice. The length fits the exercise. You can pause, repeat or return to a completed lesson at any time.</p>
+    <p>The wording, pacing and two synthesized voices were created for this app. You can hear John in the original lessons.</p>
+    ${link(lesson.source, 'Watch the current lesson')}
     ${link('https://www.youtube.com/playlist?list=PLND1JCRq8VujAHvDA482SXF1cJTQrwlx3', 'Original series on YouTube')}
-    <p class="note">An unofficial learning tool, built independently of John Vervaeke. Your history stays in this browser.</p>`,
+    <p class="note">If you feel uncomfortable, open your eyes and take a break. Your history stays in this browser.</p>`,
   );
 }

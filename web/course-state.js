@@ -1,4 +1,4 @@
-import { settings, steps, durations, decide, clamp, describe } from './protocol.js';
+import { settings, steps, decide, clamp, describe } from './protocol.js';
 
 export const key = 'mw-jv:course:2';
 const oldKey = 'mw-jv:v1:';
@@ -24,12 +24,17 @@ export function restore(data) {
     active &&
     validStep(active.step) &&
     active.step <= level &&
-    durations.includes(active.minutes) &&
+    Number.isInteger(active.minutes) &&
+    active.minutes >= 1 &&
+    active.minutes <= 60 &&
     Number.isFinite(active.elapsed) &&
     active.elapsed >= 0 &&
     active.elapsed < active.minutes * 60
   ) {
-    state.active = { step: active.step, minutes: active.minutes, elapsed: active.elapsed };
+    // Preserve a paused position from the free timer without awarding extra practice time.
+    const minutes = describe(active.step).minutes;
+    const elapsed = active.elapsed * Math.min(1, minutes / active.minutes);
+    state.active = { step: active.step, minutes, elapsed };
   }
   return state;
 }
@@ -38,7 +43,7 @@ export function readState() {
   try {
     const data = localStorage.getItem(key);
     if (data) return restore(JSON.parse(data));
-    // A past sit still counts as time spent. It does not demonstrate any particular skill.
+    // Earlier sessions count toward time spent. The course starts at the first lesson.
     const previous = JSON.parse(localStorage.getItem(oldKey + 'history') || '[]');
     const prefs = JSON.parse(localStorage.getItem(oldKey + 'settings') || '{}');
     const log = Array.isArray(previous)
@@ -76,14 +81,19 @@ export function clearHistory(state) {
 export function complete(state) {
   const a = state.active;
   if (!a) return;
-  state.log.unshift({ step: a.step, seconds: a.minutes * 60, date: Date.now() });
+  state.log.unshift({ step: a.step, seconds: describe(a.step).minutes * 60, date: Date.now() });
   state.pending = a.step;
   state.active = null;
 }
 export function respond(state, decision) {
-  if (state.pending === null) return;
+  if (state.pending === null) return null;
+  const guided =
+    decision === 'support' && state.pending === state.level && state.pending % 2 === 1
+      ? state.pending - 1
+      : null;
   state.level = decide(state.level, state.pending, decision);
   state.pending = null;
+  return guided;
 }
 export function totals(log) {
   const seconds = log.reduce((sum, s) => sum + s.seconds, 0);

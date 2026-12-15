@@ -1,72 +1,81 @@
-// One cache for this Pages project only.
-const prefix = 'mw-jv:' + self.registration.scope;
-const current = prefix + version;
+// Keep each Pages project isolated. Only retire caches created for this scope.
 const scope = self.registration.scope;
-async function hasOldMenu() {
-  for (const name of await caches.keys()) {
-    if (
-      name !== current &&
-      name.startsWith(prefix) &&
-      (await caches.match(new URL('app.js', scope).href, { cacheName: name }))
-    )
-      return true;
-  }
-  return false;
-}
+const prefix = 'mw-jv:' + scope;
+const current = prefix + version;
+const shell = files.filter(
+  (p) => !p.startsWith('audio/') && !p.startsWith('licenses/') && p !== 'assets/share.png',
+);
+const voices = files.filter((p) => p.startsWith('audio/'));
+const url = (path) => new URL(path, scope).href;
+const fresh = (path) => new Request(url(path), { cache: 'reload' });
+
 async function openPages() {
-  const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-  return pages.filter((c) => c.url.startsWith(scope));
+  return (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter((c) =>
+    c.url.startsWith(scope),
+  );
 }
+
 self.addEventListener('install', (event) =>
   event.waitUntil(
     (async () => {
       const cache = await caches.open(current);
-      // Load the app first, then fetch the spoken cues a few at a time.
-      const assets = files
-        .filter((p) => !p.startsWith('audio/') && p !== 'assets/share.png')
-        .concat(files.filter((p) => p.startsWith('audio/')));
-      for (let n = 0; n < assets.length; n += 6) {
-        await cache.addAll(
-          assets.slice(n, n + 6).map((p) => new Request(new URL(p, scope), { cache: 'reload' })),
-        );
-      }
-      // The old cache-first menu cannot offer the new lessons until replaced.
-      // Allow an old session to finish before taking control.
-      if ((await hasOldMenu()) && !(await openPages()).some((c) => new URL(c.url).hash === '#session')) {
-        await self.skipWaiting();
-      }
+      // Never hold the lesson behind a download of the whole voice library.
+      await cache.addAll(shell.map(fresh));
+      if (!(await openPages()).some((c) => new URL(c.url).hash === '#session')) await self.skipWaiting();
     })(),
   ),
 );
+
 self.addEventListener('activate', (event) =>
   event.waitUntil(
     (async () => {
-      const upgrade = await hasOldMenu();
-      const old = (await caches.keys()).filter((k) => k !== current && k.startsWith(prefix));
-      await Promise.all(old.map((k) => caches.delete(k)));
+      const previous = (await caches.keys()).filter(
+        (name) =>
+          name !== current &&
+          name.startsWith(prefix) &&
+          /^[a-f0-9]{16}$/.test(name.slice(prefix.length)),
+      );
       await self.clients.claim();
-      if (upgrade) {
-        const idle = (await openPages()).filter((c) => {
-          const url = new URL(c.url);
-          return (
-            [scope, scope + 'index.html'].includes(url.origin + url.pathname) &&
-            ['', '#practice', '#history', '#library'].includes(url.hash)
-          );
-        });
-        // Do not hold up activation waiting on a navigation that needs this worker.
-        for (const client of idle) client.navigate(scope).catch(() => {});
+      if (!previous.length) return;
+      await Promise.all(previous.map((name) => caches.delete(name)));
+      // A cached copy can be on screen even after taking control. Replace idle
+      // landing pages only. Never await a navigation inside the activation event.
+      for (const page of await openPages()) {
+        const pageURL = new URL(page.url);
+        if (
+          [scope, url('index.html'), url('course.html')].includes(pageURL.origin + pageURL.pathname) &&
+          ['', '#library', '#history', '#practice'].includes(pageURL.hash)
+        ) {
+          page.navigate(page.url).catch(() => {});
+        }
       }
     })(),
   ),
 );
+
+let downloading;
+async function cacheVoices() {
+  const cache = await caches.open(current);
+  const saved = new Set((await cache.keys()).map((r) => r.url));
+  const missing = voices.filter((p) => !saved.has(url(p)));
+  // A single unavailable clip must not stop other voices or future retries.
+  for (let n = 0; n < missing.length; n += 4) {
+    await Promise.allSettled(missing.slice(n, n + 4).map((p) => cache.add(fresh(p))));
+  }
+}
+self.addEventListener('message', (event) => {
+  if (event.data !== 'cache-audio') return;
+  downloading ??= cacheVoices().finally(() => {
+    downloading = null;
+  });
+  event.waitUntil(downloading);
+});
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || !req.url.startsWith(scope) || req.headers.has('range')) return;
   const path = new URL(req.url).pathname.slice(new URL(scope).pathname.length) || 'index.html';
-  if (!files.includes(path)) return;
+  if (!shell.includes(path) && !voices.includes(path)) return;
   event.respondWith(
-    caches
-      .open(current)
-      .then(async (cache) => (await cache.match(new URL(path, scope).href)) || fetch(req)),
+    caches.open(current).then(async (cache) => (await cache.match(url(path))) || fetch(req)),
   );
 });

@@ -1,6 +1,6 @@
-import { durations, clamp, startStep, describe, makePlan, cueAt, fmt } from './protocol.js';
+import { cueText, startStep, describe, makePlan, cueAt, fmt } from './protocol.js';
 import { readState, save, complete, respond, key, clearHistory } from './course-state.js';
-import { home, player, feedback, sheet, options, progress, about, guide } from './screens.js';
+import { home, player, feedback, sheet, options, progress, notes, about, guide } from './screens.js';
 import { icon } from './icons.js';
 import { SessionSound } from './sound.js';
 import { MediaSound } from './media.js';
@@ -45,32 +45,10 @@ function render(focus) {
   const l = lesson();
   app.innerHTML = state.pending !== null ? feedback(state) : session ? player(state, l) : home(state, l);
   document.title = l.title + ' · Meditating with John Vervaeke';
-  if ($('#minutes')) updateTime();
   const heading = app.querySelector('h1');
   heading.tabIndex = -1;
   if (focus) heading.focus({ preventScroll: true });
   window.scrollTo(0, 0);
-}
-function updateTime() {
-  const index = durations.indexOf(state.prefs.minutes);
-  const input = $('#minutes'),
-    value = durations[index];
-  input.value = index;
-  input.setAttribute('aria-valuetext', value + (value === 1 ? ' minute' : ' minutes'));
-  input.style.setProperty('--percent', (100 * index) / (durations.length - 1) + '%');
-  $('#amount').textContent = value;
-  $('#unit').textContent = value === 1 ? 'Minute' : 'Minutes';
-  $('[data-act="less"]').disabled = index === 0;
-  $('[data-act="more"]').disabled = index === durations.length - 1;
-  document
-    .querySelectorAll('.ticks button')
-    .forEach((el, j) => el.setAttribute('aria-pressed', j === index));
-}
-function setTime(index) {
-  if (!$('#minutes') || !Number.isInteger(index)) return;
-  state.prefs.minutes = durations[clamp(index, 0, durations.length - 1)];
-  updateTime();
-  persist();
 }
 const elapsed = () =>
   session.start === null
@@ -139,19 +117,21 @@ function tick(force = false) {
     $('#remaining').textContent = playing ? 'Remaining' : 'Paused';
     $('#remaining').hidden = $('#elapsed').hidden = !p.clock;
     $('#no-time').hidden = p.clock;
+    $('#remaining').hidden = playing && !p.clock;
     $('.playing').classList.toggle('paused', !playing);
-    $('[data-act="replay"]').hidden = p.guide !== 'voice';
+    $('[data-act="replay"]').hidden = p.guide !== 'voice' || p.volume === 0;
   }
   $('#fill').style.transform = 'scaleX(' + t / plan.total + ')';
-  if (cue !== session.cue) {
+  if (force || cue !== session.cue) {
     session.cue = cue;
-    $('#cue').textContent = plan.track[cue].text;
+    $('#cue').textContent = cueText(plan.track[cue], p);
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
       $('#cue').animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 480 });
   }
 }
 function resume() {
   if (!session || session.start !== null) return;
+  notice.classList.remove('show');
   session.start = performance.now();
   audio.start(session.plan, state.prefs, session.offset, true);
   wake();
@@ -169,13 +149,13 @@ function pause() {
 function start() {
   if (session || state.pending !== null) return;
   token = false;
-  const active = state.active ?? { step: lesson().step, elapsed: 0, minutes: state.prefs.minutes };
+  const active = state.active ?? { step: lesson().step, elapsed: 0, minutes: lesson().minutes };
   state.active = active;
   persist();
   session = {
     start: null,
     offset: active.elapsed,
-    plan: makePlan(active.step, active.minutes),
+    plan: makePlan(active.step),
     lastSaved: performance.now(),
   };
   render(true);
@@ -211,8 +191,7 @@ function leave(discard) {
 function advance(answer) {
   const prior = state.pending;
   if (prior === null) return;
-  respond(state, answer);
-  review = null;
+  review = respond(state, answer);
   persist();
   render(true);
 }
@@ -279,13 +258,6 @@ function act(action, el) {
   const [a, arg] = action.split(':');
   const p = state.prefs;
   switch (a) {
-    case 'less':
-    case 'more':
-      setTime(durations.indexOf(p.minutes) + (a === 'more' ? 1 : -1));
-      break;
-    case 'time':
-      setTime(Number(arg));
-      break;
     case 'start':
       start();
       break;
@@ -307,6 +279,9 @@ function act(action, el) {
       review = a === 'current' ? null : Number(arg);
       close();
       render(true);
+      break;
+    case 'notes':
+      show('notes', notes(lesson(), p, !!state.active));
       break;
     case 'about':
       show('about', about(lesson()));
@@ -360,7 +335,7 @@ function act(action, el) {
       break;
     case 'end':
       ask('end', 'End this session?', 'You can pick up from here later. Your lesson stays the same.', [
-        ['close', 'Keep practising'],
+        ['close', 'Keep practicing'],
         ['save', 'Save for later'],
         ['discard-now', 'Discard session'],
       ]);
@@ -415,7 +390,6 @@ document.addEventListener('click', (e) => {
   if (button && !button.disabled) act(button.dataset.act, button);
 });
 document.addEventListener('input', (e) => {
-  if (e.target.id === 'minutes') setTime(Number(e.target.value));
   if (e.target.id === 'volume') {
     state.prefs.volume = Number(e.target.value);
     $('label.volume output').textContent = e.target.value + '%';
@@ -434,14 +408,10 @@ document.addEventListener('keydown', (e) => {
       e.preventDefault();
       act('pause');
     }
-  } else if ($('#minutes')) {
+  } else if ($('.home')) {
     if (e.key === 'Enter' && !e.target.closest('button')) {
       e.preventDefault();
       start();
-    }
-    if (['ArrowLeft', 'ArrowRight', '+', '-'].includes(e.key) && e.target.id !== 'minutes') {
-      e.preventDefault();
-      act(e.key === 'ArrowLeft' || e.key === '-' ? 'less' : 'more');
     }
   }
 });
@@ -487,7 +457,13 @@ if (
   'serviceWorker' in navigator &&
   (location.protocol === 'https:' || location.hostname === 'localhost')
 ) {
+  // The page can start immediately. Download the offline voices in the background.
+  const warm = () => navigator.serviceWorker.controller?.postMessage('cache-audio');
+  navigator.serviceWorker.addEventListener('controllerchange', warm);
+  window.addEventListener('online', warm);
   navigator.serviceWorker
-    .register('./sw.js')
-    .catch(() => toast('Keep this tab online to hear the guide.'));
+    .register('./sw.js', { updateViaCache: 'none' })
+    .then(() => navigator.serviceWorker.ready)
+    .then(warm)
+    .catch(() => toast('Offline playback is unavailable. Please stay online.'));
 }

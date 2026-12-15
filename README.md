@@ -2,26 +2,26 @@
 
 [Start the first lesson](https://nopara73.github.io/MeditatingWithJohnVervaeke/) · [Watch the original series](https://www.youtube.com/playlist?list=PLND1JCRq8VujAHvDA482SXF1cJTQrwlx3)
 
-A browser course in attention, adapted independently from John Vervaeke’s meditation teaching. The first lesson takes three minutes. Feel one breath all the way in and out. If attention wanders, gently return.
+An independent browser course adapted from John Vervaeke’s teaching. Start with two minutes. Pick a place where you can feel your breath, follow it and come back when your mind wanders.
 
 ## How it works
 
-1. **Learn one skill.** Pick a length from one minute to an hour. More time gives you longer pauses with the same exercise. The prompts are available as text, with optional spoken guidance and bells.
-2. **Practise with fewer reminders.** Each lesson ends with a question about what you noticed. Repeat as often as you like. If you feel ready, try the same skill with a single reminder in place of three.
-3. **Choose when to advance.** You can repeat, bring the full guidance back or move on. Each new exercise adds one challenge, often after a brief reminder of something familiar. Only completed lessons and the current lesson are visible in Progress.
+- **Learn.** Each of the 20 lessons adds one skill. The time belongs to that exercise. Open the lesson guide to see why it matters, preview each prompt or watch John teach it in the original video.
+- **Practice.** Try the same exercise at the same pace, with fewer interruptions. Essential instructions stay in place. You can revisit full guidance without losing progress.
+- **Choose when to move on.** After each session, consider a question about that skill. Repeat the step or continue. No new lesson starts automatically.
 
-The twenty lessons go from returning to a breath through directing attention, considering other people, observing thoughts and combining inward and outward attention. Once you finish the last lesson, the home screen becomes a daily practice that brings those familiar skills together. To see where an exercise came from, select the wordmark or open **Settings → Lesson notes and sources**.
+The first lessons train attention through breathing, posture and counting. Later lessons introduce perspective taking, observing thoughts and noticing reactions. Durations vary with the task. For example, rehearsing a pause in conversation takes three minutes. Combining attention to others with the quiet between thoughts takes ten. After the last lesson, the home screen becomes a ten-minute daily practice.
 
-The lesson sequence, two passes per lesson, timing, questions and scripts are design choices for this adaptation. This is an unofficial project. Willow and Cedar are synthesized narrators, created locally with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M). The app includes no recordings of John Vervaeke or copies of his transcripts.
+The lesson sequence, two passes, timing, questions and scripts are design choices for this adaptation. This is an unofficial project. Willow and Cedar are synthesized narrators created locally with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M). The app includes no recordings of John Vervaeke or copies of his transcripts.
 
 ## Controls and storage
 
-- Use the slider, the time labels or the + and − buttons. Arrow keys adjust the time. Enter starts the lesson when no other button has focus.
+- Press Enter on the home screen to start when no other button has focus. Choose a voice, bells only or silence. The instructions also appear on screen.
 - During practice, Space pauses or resumes when the page or play button has focus. Escape opens the exit options. Replaying a cue pauses the timer until you press play.
-- Save a session and return later. Reloading recovers a paused checkpoint. Closing the browser does not count as practice time.
-- Progress and preferences stay in this browser, with no account or analytics. Clear history removes past entries and keeps your lesson. Clearing site data resets the course.
-- The redesign reads earlier completed minutes and voice preferences. Everyone starts the new sequence at lesson one. A paused session from the old routine picker cannot be resumed in this edition.
-- After the first successful online installation the service worker caches the app and both voices. Source links open YouTube separately.
+- Save a session and return later. Reloading recovers a paused checkpoint. Time spent away from the app after closing it does not count as practice.
+- Progress and preferences stay in this browser. Clear history removes past entries and keeps your current lesson. Clearing the site’s data resets the course.
+- Earlier completed sessions stay in history. The old timer setting is ignored. A paused lesson from the adjustable timer keeps the smaller of its elapsed time and its proportional position in the new session.
+- The lesson loads first. Both voices download for offline playback in the background. Open the [direct course link](https://nopara73.github.io/MeditatingWithJohnVervaeke/course.html) to reach the course from a browser that cached an earlier menu.
 
 ## Development
 
