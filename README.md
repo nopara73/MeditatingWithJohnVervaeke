@@ -1,31 +1,31 @@
 # Meditating with John Vervaeke
 
-[**Open the browser app**](https://nopara73.github.io/MeditatingWithJohnVervaeke/) · [Watch the original series](https://www.youtube.com/playlist?list=PLND1JCRq8VujAHvDA482SXF1cJTQrwlx3)
+[Start the first lesson](https://nopara73.github.io/MeditatingWithJohnVervaeke/) · [Watch the original series](https://www.youtube.com/playlist?list=PLND1JCRq8VujAHvDA482SXF1cJTQrwlx3)
 
-An independent practice companion inspired by John Vervaeke’s meditation series. Choose a practice and a duration, then press **Begin session**. No account or installation is required.
+A browser course in attention, adapted independently from John Vervaeke’s meditation teaching. The first lesson takes three minutes. Feel one breath all the way in and out. If attention wanders, gently return.
 
-## Practising
+## How it works
 
-- Start with Vipassana, Metta, Prajna, meditative questing or an open timer. Selecting a stage in the session flow opens its explanation and a link to the corresponding teaching.
-- Choose 5 to 120 minutes of seated practice. **Customize** adds optional walking, standing qigong, seated qigong and chanting. The total updates before you sit.
-- Guided sessions use short spoken cues with quiet intervals. The other options are bells only or visual prompts. A soundscape can play independently. The eye button hides the clock.
-- Use Space to pause or resume, the arrow keys to move between stages and Escape for the exit options. Save a sit for later or return after a refresh. Time spent paused or skipped is excluded from completed minutes.
-- The suggested rotation is Vipassana, Metta, Prajna, then a repeat of those three and a session of inquiry. Change the practice freely or disable automatic suggestions in Settings.
-- Optional contemplative reading after a session uses a poem and a prose passage of your own choosing.
+1. **Learn one skill.** Pick a length from one minute to an hour. More time gives you longer pauses with the same exercise. The prompts are available as text, with optional spoken guidance and bells.
+2. **Practise with fewer reminders.** Each lesson ends with a question about what you noticed. Repeat as often as you like. If you feel ready, try the same skill with a single reminder in place of three.
+3. **Choose when to advance.** You can repeat, bring the full guidance back or move on. Each new exercise adds one challenge, often after a brief reminder of something familiar. Only completed lessons and the current lesson are visible in Progress.
 
-The timers and spoken instructions are original adaptations. The [Prajna lesson](https://www.youtube.com/watch?v=O8rZNE0hVyA&t=1022s), [later scheduling discussion](https://www.youtube.com/watch?v=XEwIXVhK3p4&t=1702s) and [movement sequence](https://www.youtube.com/watch?v=pBn_Sqv5N_g&t=1831s) inform the flow. Learn unfamiliar movements from the demonstrations in the Library. Pause if you feel uncomfortable.
+The twenty lessons go from returning to a breath through directing attention, considering other people, observing thoughts and combining inward and outward attention. Once you finish the last lesson, the home screen becomes a daily practice that brings those familiar skills together. To see where an exercise came from, select the wordmark or open **Settings → Lesson notes and sources**.
 
-## Privacy and audio
+The lesson sequence, two passes per lesson, timing, questions and scripts are design choices for this adaptation. This is an unofficial project. Willow and Cedar are synthesized narrators, created locally with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M). The app includes no recordings of John Vervaeke or copies of his transcripts.
 
-Preferences, the current sit and completed sessions are stored in this browser. There is no sign-in, tracking script, microphone use or app server. The site is hosted on GitHub Pages. Links to lessons open YouTube separately.
+## Controls and storage
 
-A service worker stores the interface and both narration sets after its first successful download. Offline availability depends on the browser retaining site storage. Keep the tab open during a session. Power saving, system sleep and browser suspension can interrupt sound.
+- Use the slider, the time labels or the + and − buttons. Arrow keys adjust the time. Enter starts the lesson when no other button has focus.
+- During practice, Space pauses or resumes when the page or play button has focus. Escape opens the exit options. Replaying a cue pauses the timer until you press play.
+- Save a session and return later. Reloading recovers a paused checkpoint. Closing the browser does not count as practice time.
+- Progress and preferences stay in this browser, with no account or analytics. Clear history removes past entries and keeps your lesson. Clearing site data resets the course.
+- The redesign reads earlier completed minutes and voice preferences. Everyone starts the new sequence at lesson one. A paused session from the old routine picker cannot be resumed in this edition.
+- After the first successful online installation the service worker caches the app and both voices. Source links open YouTube separately.
 
-Willow and Cedar are synthetic narration generated locally with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) using af_heart and bm_george. The app contains no audio from John Vervaeke and has no affiliation with him. The guided text is in [cues.js](web/cues.js). Bells and ambient sounds are synthesized by the Web Audio API.
+## Development
 
-## Local development
-
-Use Node.js 24 and Python 3. The shipped site has no runtime package dependencies.
+Use Node.js 24. The app and build have no runtime package dependencies.
 
 ```sh
 npm test
@@ -33,9 +33,9 @@ npm run build
 python -m http.server 8080 --bind 127.0.0.1 --directory dist
 ```
 
-Visit [localhost](http://localhost:8080/). For local development without a service worker use [127.0.0.1](http://127.0.0.1:8080/).
+Open [localhost](http://localhost:8080/) for offline support or [127.0.0.1](http://127.0.0.1:8080/) during development without a service worker.
 
-To run the browser checks, install Playwright and the desired browser engines in your development environment.
+The optional browser suite checks the built site in a fresh context. It starts its own temporary loopback server.
 
 ```sh
 npm install --no-save playwright@1.60.0
@@ -43,8 +43,6 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-The browser check serves the built site from a temporary loopback server. Use the `ENGINE` environment variable for Firefox or WebKit, or `SITE_URL` for a deployed site. Tests use a fresh, isolated browser context. Pushes to `master` run the protocol checks and deploy the generated `dist` folder through GitHub Actions.
+Set `ENGINE` to `firefox` or `webkit` for another installed browser. Set `SITE_URL` to a deployed site with a trailing slash to test it directly. Chromium also checks offline playback. Pushes to `master` run the lesson tests and publish the generated `dist` directory on GitHub Pages.
 
-## Design credits
-
-[DM Sans](licenses/dm-sans.txt) and [Newsreader](licenses/newsreader.txt) are self-hosted. Interface icons come from [Lucide](licenses/lucide.txt). The lotus mark and stage illustrations are custom SVG. See [artwork notes](docs/artwork.md) for the landscape.
+The [DM Sans](licenses/dm-sans.txt) font and [Lucide icons](licenses/lucide.txt) are served locally. The V mark and contour dial are original SVG designs.

@@ -1,294 +1,322 @@
 import { cues } from './cues.js';
 
-export const practices = {
-  vipassana: {
-    title: 'Vipassana',
-    symbol: 'peak',
-    subtitle: 'Insight meditation',
-    intro: 'Follow the breath and explore the quiet spaces between thoughts.',
-    about:
-      'Begin with the sensations of breathing. If something else takes centre stage, give it a gentle name like “planning”. Get curious about how it feels and changes. Separate thoughts from sensations and notice your reactions. If it fades or you wander again, come back to the breath.',
-    deeper:
-      'Once settled, ease your effort and lightly count passing thoughts. When you can sense the gaps, put down the count and explore the quiet itself. Stay curious about the very first stirrings of a thought. Return to basic breath awareness any time.',
-    day: 31,
-  },
-  metta: {
-    title: 'Metta',
-    symbol: 'flower',
-    subtitle: 'Loving-kindness',
-    intro: 'Open to yourself and others with a quiet wish for well-being.',
-    about:
-      'Settle with a few breaths. Slowly repeat a wish for happiness and health for yourself, someone close, a neutral person, someone difficult and finally everyone. Notice how the relationship feels in your body.',
-    deeper:
-      'What role do you give yourself? What role do you give the other person? Explore the possibility of more in both of you. There is no need to force affection or forgiveness. If distracted, take a few breaths and start again with the same person.',
-    day: 11,
-  },
-  prajna: {
-    title: 'Prajna',
-    symbol: 'sun',
-    subtitle: 'Integrated awareness',
-    intro: 'Bring the depth of Vipassana and the openness of Metta into each breath.',
-    about:
-      'First recall the widest Metta you know. Next turn to the quiet between thoughts. With a natural inhale, open towards all beings. With the exhale, settle into the space between thoughts. You can reverse the pairing if it feels more natural.',
-    deeper:
-      'Begin with a glimpse of each. Leave the breath alone. Over time the inner quiet may remain as you open out, and openness may remain as you turn in. Continue to practise Vipassana and Metta separately. This sit assumes familiarity with both.',
-    day: 36,
-  },
-  questing: {
-    title: 'Questing',
-    symbol: 'leaf',
-    subtitle: 'Meditative inquiry',
-    intro: 'Stay with a familiar question and let each answer lead a little deeper.',
-    about:
-      'After a few minutes of attention to the breath, ask “Who am I?” Let a name, a memory, an image or a felt sense arise. Welcome it with gratitude. Ask the question again, through that answer.',
-    deeper:
-      'Let even an insight pass. Stay open to the unfamiliar. If you lose the question, return to the breath, then ask again. You can use this practice occasionally to renew your sense of wonder.',
-    day: 16,
-  },
-  timer: {
-    title: 'Open timer',
-    symbol: 'bell',
-    subtitle: 'Self-led meditation',
-    intro: 'Set aside uninterrupted time for a practice of your own.',
-    about:
-      'Choose your length and settle in. You can keep the opening and closing bells, use a soundscape or stay in complete silence. There are no spoken prompts or additional stages in this mode.',
-    deeper: 'You can hide the clock from the session controls. A gentle time indicator will remain.',
-    day: 1,
-  },
-};
-
-export const cycle = ['vipassana', 'metta', 'prajna', 'vipassana', 'metta', 'prajna', 'questing'];
-
-export const steps = {
-  walk: [
-    'Mindful walking',
-    'walk',
-    82,
-    'Use a clear space and keep your eyes open. Stay balanced over the pelvis. Take slow heel-first steps, transferring weight from the hips. Inhale drawing back, exhale moving forward. Keep a chair nearby if you need support. Learn the turns from the demonstration.',
-  ],
-  standing: [
-    'Standing qigong',
-    'tree',
-    55,
-    'Start upright with soft knees. Move through Embracing the Tree, opening and closing, warming the belly, the orbit and Reeling Silk. Finish with the settling waves down the body. Watch the movement demonstration before practising.',
-  ],
-  seated: [
-    'Seated qigong',
-    'wave',
-    65,
-    'An adapted transition from movement to stillness. Let hand gestures grow still. With each breath expand awareness in all directions, then gather and descend through the head, throat, heart, solar plexus, belly and seat. This version leaves out breath holds.',
-  ],
-  centre: [
-    'Centre',
-    'stones',
+// This is a teaching adaptation. A lesson introduces one action. A second pass
+// fades the reminders. Changing the timer can only change spacing.
+const lessons = [
+  [
+    'breath',
+    'Follow one breath',
+    'Feel the air move in and out. When your mind wanders, gently come back.',
+    'Could you follow a breath from start to finish?',
+    'Finding your way back is part of the practice. One return counts.',
     1,
-    'Find a supported, upright seat. Let the knees rest level with or below the hips. Rock gently forward and back, then side to side, with smaller movements until balanced. Do the same with the head. Relax and remember how being centred feels.',
+    953,
+    null,
   ],
-  root: [
-    'Root',
-    'tree',
+  [
+    'name',
+    'Name the distraction',
+    'Give a distraction one word, like “thinking”. Then return to the breath.',
+    'Could you name a distraction and let it pass?',
+    'A simple label is enough. If nothing pulled you away, staying with your breath counts too.',
+    1,
+    991,
+    'breath',
+  ],
+  [
+    'seat',
+    'Find your balance',
+    'Feel where your weight rests. Make small adjustments until sitting feels steady.',
+    'Could you find a comfortable point of balance?',
+    'The movement can be almost imperceptible. Keep the support you need.',
+    1,
+    645,
+    'breath',
+  ],
+  [
+    'scan',
+    'Follow a path',
+    'Trace a slow path through your body, from the top of your head down to the seat.',
+    'Could you move your attention down to the seat?',
+    'One path is enough. You can pick up where you left off if you drift.',
     3,
-    'Starting at the crown, follow the front, back and interior of the body down to the seat. At each stop, listen to sensation, loosen, allow the feeling to unfold and release. Imagine three roots joining in the earth. In a shorter sit, trace the central path alone.',
+    864,
+    'seat',
   ],
-  flow: [
-    'Flow',
-    'wave',
+  [
+    'field',
+    'Widen your attention',
+    'Keep feeling the breath in your belly as you include more of your upper body.',
+    'Could you feel your belly and the space around it?',
+    'Let the breath stay in focus while the rest stays in the background.',
     6,
-    'Sense the breath across and inside your belly. Gradually include the chest, shoulders and back. Notice movement, pressure and temperature, feeling the torso as one field. Let the lower abdomen stay in focus as the rest remains present.',
+    869,
+    'scan',
   ],
-  focus: [
-    'Focus',
-    'leaf',
+  [
+    'tally',
+    'Count each breath',
+    'Count once at the end of each full breath. If you lose count, begin at one.',
+    'Could you find the rhythm of counting breaths?',
+    'Returning to one is a useful repetition. The number you reach is unimportant.',
     9,
-    'Renew your interest in the next breath. Count each complete cycle while the breath stays central. If you lose the thread, recall what continuity felt like, gently name the distraction, and start again. Let the count fall away when attention carries itself.',
+    611,
+    'field',
   ],
-  chant: [
-    'Om & One',
-    'bell',
-    74,
-    'Voice a low Om on one exhale. Feel it resonate in the chest as it closes into a hum. Inhale naturally. Sound One slightly higher on the next exhale, with a sense of connection. Keep alternating, then settle into silence. Skip this if it feels overstimulating.',
+  [
+    'fresh',
+    'Notice a difference',
+    'Leave counting aside. Find one small difference between this breath and the last.',
+    'Could a small change hold your interest?',
+    'Let the breath stay natural. Even a change in pressure can be interesting.',
+    9,
+    418,
+    'tally',
   ],
-  integrate: [
-    'Integration',
-    'sun',
+  [
+    'self',
+    'Wish yourself well',
+    'Try a few kind words toward yourself and notice how they feel.',
+    'Could you offer yourself a kind wish?',
+    'Any response is welcome, including feeling very little.',
+    11,
+    1343,
+    'breath',
+  ],
+  [
+    'close',
+    'Bring a friend to mind',
+    'Offer a kind wish to someone close. Notice the role you fall into around them.',
+    'Could you see something beyond your usual roles?',
+    'Being curious about a familiar person is plenty.',
+    11,
+    1459,
+    'self',
+  ],
+  [
+    'stranger',
+    'Notice a familiar face',
+    'Bring the same warmth to someone you often see but barely know.',
+    'Could you picture someone beyond their usual role?',
+    'A face from a shop or a commute is a good place to start.',
+    11,
+    1537,
+    'close',
+  ],
+  [
+    'friction',
+    'Loosen a judgement',
+    'Try the same wish during a small disagreement. Choose an easy example.',
+    'Did you find a little room around your first impression?',
+    'You can keep your boundaries. Return to someone easier whenever you want.',
+    11,
+    1577,
+    'close',
+  ],
+  [
+    'everyone',
+    'Include everyone',
+    'Let the wish reach beyond particular people. Include yourself in it, too.',
+    'Could you widen your concern beyond a single person?',
+    'You can keep the image of a crowd very simple.',
+    11,
+    1617,
+    'stranger',
+  ],
+  [
+    'ask',
+    'Stay with a question',
+    'Ask “Who am I?” Welcome each answer, then ask again with curiosity.',
+    'Could you let one answer lead to another question?',
+    'Being unsure is a perfectly good place to pause.',
+    16,
+    756,
+    'fresh',
+  ],
+  [
+    'change',
+    'Watch a thought change',
+    'When a thought draws you away, follow its tone or shape for a moment.',
+    'Could you notice a thought changing?',
+    'If a thought disappeared as soon as you noticed it, you witnessed a change.',
+    21,
+    341,
+    'name',
+  ],
+  [
+    'response',
+    'Notice your reaction',
+    'See if you can tell a thought apart from the way your body responds to it.',
+    'Could you distinguish a thought from a reaction?',
+    'Tightness, a feeling, or the urge to do something can all be clues.',
+    21,
+    510,
+    'change',
+  ],
+  [
+    'life',
+    'Pause before replying',
+    'Rehearse a moment of listening before you answer someone today.',
+    'Can you picture a time to try this today?',
+    'One ordinary conversation is enough to bring the skill into your day.',
     26,
-    'Before opening your eyes, choose one commitment. Consider how you care for life, use possessions, speak, relate to sexuality or approach altered states. Bring awareness into the next ordinary action. A missed opportunity can be a reminder to begin again.',
+    1470,
+    'response',
   ],
-};
+  [
+    'pass',
+    'Count passing thoughts',
+    'Keep breathing in the background. Count thoughts as they come and go.',
+    'Could you notice one thought passing into another?',
+    'Even catching the end of a thought is useful. Start again whenever you need.',
+    31,
+    585,
+    'change',
+  ],
+  [
+    'space',
+    'Notice the gap',
+    'Listen for the brief quiet between one thought and the next.',
+    'Did you notice even a moment of quiet?',
+    'Let the thoughts come naturally. There is no need to hold the quiet in place.',
+    31,
+    607,
+    'pass',
+  ],
+  [
+    'switch',
+    'Shift your attention',
+    'Open to others as you breathe in. Turn to the quiet between thoughts as you breathe out.',
+    'Could you shift in both directions without forcing your breath?',
+    'A glimpse in either direction is enough. Keep breathing at your own pace.',
+    36,
+    592,
+    'everyone',
+  ],
+  [
+    'together',
+    'Hold both in view',
+    'Notice whether some inner quiet remains as you open your attention to others.',
+    'Did you get a feel for holding both at once?',
+    'This can take a long time. Moving easily between the two is already progress.',
+    36,
+    886,
+    'switch',
+  ],
+];
 
-export const extras = { walk: 5, standing: 7, seated: 3, chant: 2 };
+const videos = {
+  1: 'AdL9Yd0lB_k',
+  3: 'qsE_XxfFQ0w',
+  6: 'quJgxBZoNfc',
+  9: 'SkQW3e0SOu8',
+  11: 'IXWB60QaAVA',
+  16: 'TIXdtrSk5RQ',
+  21: 'A_3p0cMsSn0',
+  26: '0SnhiF4fYTY',
+  31: 'oszQ5QL11W8',
+  36: 'O8rZNE0hVyA',
+};
+export const course = lessons.map(([key, title, aim, question, hint, day, time, review], index) => ({
+  key,
+  title,
+  aim,
+  question,
+  hint,
+  day,
+  review,
+  index,
+  number: String(index + 1).padStart(2, '0'),
+  source: 'https://www.youtube.com/watch?v=' + videos[day] + '&t=' + time + 's',
+}));
+export const durations = [1, 2, 3, 5, 7, 10, 15, 20, 30, 45, 60];
 export const defaults = {
-  practice: 'vipassana',
-  minutes: 15,
-  guide: 'voice',
-  ambience: 'off',
+  minutes: 3,
   voice: 'willow',
-  volume: 80,
-  environment: 28,
+  guide: 'voice',
   bells: true,
   clock: true,
-  auto: true,
-  extras: [],
+  volume: 80,
 };
-export const guideNames = { voice: 'Guided', bells: 'Bells only', silent: 'No cues' };
-export const soundNames = { off: 'None', rain: 'Soft rain', ocean: 'Ocean waves', haze: 'Deep hum' };
-
-export const lessons = [
-  [1, 'Finding your centre', 'AdL9Yd0lB_k', 645, 'Posture, attention and a friendly return.'],
-  [3, 'Finding your root', 'qsE_XxfFQ0w', 864, 'Follow three paths towards stability.'],
-  [6, 'Finding your flow', 'quJgxBZoNfc', 869, 'Feel the whole breathing torso.'],
-  [9, 'Finding your focus', 'SkQW3e0SOu8', 651, 'Find gentle and continuous concentration.'],
-  [11, 'Metta contemplation', 'IXWB60QaAVA', 1275, 'Explore kindness and the roles we assume.'],
-  [16, 'Meditative questing', 'TIXdtrSk5RQ', 677, 'Ask a familiar question with fresh attention.'],
-  [21, 'Inquiring mindfulness', 'A_3p0cMsSn0', 260, 'Explore distractions using five factors.'],
-  [26, 'Integration', '0SnhiF4fYTY', 1397, 'Make a promise you can take into the day.'],
-  [31, 'Deepening Vipassana', 'oszQ5QL11W8', 428, 'Notice the quiet between thoughts.'],
-  [36, 'Prajna', 'O8rZNE0hVyA', 592, 'Join inward attention and outward openness.'],
-  [45, 'Lectio divina', 'j_dUgJCja48', 1075, 'A four-part practice of contemplative reading.'],
-  [55, 'Standing qigong', 'OWiANJeO_yc', 166, 'Stay centred in movement.'],
-  [65, 'Seated qigong', 'H9-OOklMJCY', 761, 'Move from gesture to stillness.'],
-  [74, 'Chanting', 'XEwIXVhK3p4', 352, 'Use Om and One to enter silence.'],
-  [82, 'Walking meditation I', 'pBn_Sqv5N_g', 236, 'Learn the step, pivot and transfer of weight.'],
-  [84, 'Walking meditation II', '9iptXZW3JD8', 128, 'Practise turning in both directions.'],
-  [85, 'Walking meditation III', 'BMqbW0M6VUw', 88, 'Coordinate turns and the upper body.'],
-  [91, 'Walking meditation IV', 'fE0A5zHzAms', 199, 'Add the optional Brush Knees arm movements.'],
-];
-export function source(day, full = false) {
-  const row = lessons.find((item) => item[0] === day);
-  return 'https://www.youtube.com/watch?v=' + row[2] + (full ? '' : '&t=' + row[3] + 's');
+export const voiceNames = { willow: 'Willow', cedar: 'Cedar' };
+export const modes = { voice: 'Guided', bells: 'Bells only', silent: 'Silent' };
+export const fmt = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+export const steps = course.length * 2;
+export const clamp = (n, lo, hi) => Math.max(lo, Math.min(n, hi));
+export function settings(s) {
+  const option = (k, values) => (values.includes(s?.[k]) ? s[k] : defaults[k]);
+  return {
+    ...defaults,
+    minutes: option('minutes', durations),
+    voice: option('voice', Object.keys(voiceNames)),
+    guide: option('guide', Object.keys(modes)),
+    bells: option('bells', [true, false]),
+    clock: option('clock', [true, false]),
+    volume: Number.isInteger(s?.volume) ? clamp(s.volume, 0, 100) : defaults.volume,
+  };
+}
+export function describe(step) {
+  if (step === steps)
+    return {
+      step,
+      daily: true,
+      title: 'Daily practice',
+      aim: 'Start with one breath. Bring your attention to others and to the quiet between thoughts.',
+      hint: 'If holding both feels difficult, alternate between the two or return to your breath.',
+      source: 'https://www.youtube.com/watch?v=' + videos[36] + '&t=1022s',
+    };
+  if (!Number.isInteger(step) || step < 0 || step >= steps) throw new RangeError('No such lesson');
+  const lesson = course[Math.floor(step / 2)];
+  return { ...lesson, stage: step % 2 === 0 ? 'Learn' : 'Practice', light: step % 2 === 1, step };
 }
 
-export function normalize(input = {}) {
-  if (!input || typeof input !== 'object') input = {};
-  const result = { ...defaults };
-  for (const [key, list] of Object.entries({
-    practice: practices,
-    guide: guideNames,
-    ambience: soundNames,
-    voice: { willow: 1, cedar: 1 },
-  })) {
-    if (typeof input[key] === 'string' && Object.hasOwn(list, input[key])) result[key] = input[key];
+export function makePlan(step, minutes) {
+  if (!durations.includes(minutes)) throw new RangeError('Unsupported duration');
+  const { key, light, review } = describe(step);
+  const total = minutes * 60,
+    track = [];
+  const add = (k, at) => track.push({ key: k, text: cues[k], at: Math.round(at) });
+  add('arrive', 0);
+  if (step === steps) {
+    // The ongoing practice only becomes available after the last light pass.
+    // All its cues are familiar. A one-minute sit uses a shorter reminder.
+    const reminders =
+      minutes === 1
+        ? ['breathA', 'switchB', 'togetherA']
+        : ['breathA', 'selfA', 'everyoneA', 'passA', 'spaceA', 'switchB', 'togetherA'];
+    reminders.forEach((k, i) => add(k, 12 + ((total - 21) * i) / reminders.length));
+    add('leave', total - 9);
+    return { total, track, phases: [{ start: 0 }] };
   }
-  for (const key of ['clock', 'bells', 'auto'])
-    if (typeof input[key] === 'boolean') result[key] = input[key];
-  for (const key of ['volume', 'environment', 'minutes']) {
-    if (Number.isInteger(input[key]))
-      result[key] = Math.max(
-        key === 'minutes' ? 5 : 0,
-        Math.min(key === 'minutes' ? 120 : 100, input[key]),
-      );
+  // A single familiar prompt bridges to today's exercise. Even long sessions
+  // draw only on the chosen lesson and its one previously introduced anchor.
+  const bridge = review && minutes > 1;
+  const lead = bridge ? Math.min(36, Math.round(total * 0.22)) : 12;
+  if (bridge) add(review + 'A', 12);
+  if (light) {
+    // These two actions need the movement itself, beyond the first orientation cue.
+    add(key + (['seat', 'switch'].includes(key) ? 'B' : 'A'), lead);
+  } else {
+    add(key + 'A', lead);
+    add(key + 'B', Math.min(lead + 75, lead + (total - lead - 9) * 0.34));
+    add(key + 'C', lead + (total - lead - 9) * 0.7);
   }
-  result.extras = Object.keys(extras).filter(
-    (k) => Array.isArray(input.extras) && input.extras.includes(k),
-  );
-  return result;
+  add('leave', total - 9);
+  return { total, track, phases: [{ start: 0 }] };
+}
+export function cueAt(plan, t) {
+  return plan.track.findLastIndex((c) => c.at <= t);
 }
 
-export function describe(id) {
-  if (practices[id]) {
-    const p = practices[id];
-    return { id, name: p.title, art: p.symbol, day: p.day, description: p.about, more: p.deeper };
-  }
-  const [name, art, day, description] = steps[id];
-  return { id, name, art, day, description };
+// 'level' is the next step on the learning path. A review cannot move it.
+// No click on a length, restart, skipped cue or incomplete sit earns a new step.
+export function decide(level, step, decision) {
+  if (step !== level || step >= steps) return level;
+  if (decision === 'ready') return level + 1;
+  if (decision === 'support' && step % 2 === 1) return level - 1;
+  return level;
 }
-
-// The times are editorial allocations. Longer sits keep a larger proportion of silence.
-function foundation(m) {
-  if (m < 8) return [25, 40, 25, 25, 40];
-  if (m < 12) return [60, 90, 60, 50, 60];
-  if (m < 17) return [90, 150, 90, 90, 60];
-  if (m < 25) return [120, 180, 120, 90, 90];
-  return [120, 270, 150, 120, 120];
+export function startStep(level, review) {
+  if (Number.isInteger(review) && review >= 0 && review < level) return review;
+  return Math.min(level, steps);
 }
-function mainCues(p, seconds) {
-  const brief = seconds < 230;
-  switch (p) {
-    case 'metta':
-      return brief
-        ? ['follow', 'self', 'friend', 'neutral', 'conflict', 'all']
-        : ['follow', 'wander', 'wish', 'self', 'friend', 'neutral', 'conflict', 'all', 'allLife'];
-    case 'prajna':
-      return brief
-        ? ['follow', 'wide', 'inward', 'join', 'easy']
-        : ['follow', 'wander', 'wide', 'inward', 'join', 'easy', 'overlap', 'silence'];
-    case 'questing':
-      return brief
-        ? ['follow', 'quest', 'answer', 'wonder']
-        : ['follow', 'wander', 'quest', 'answer', 'wonder', 'returnQuest'];
-    default:
-      return brief
-        ? ['follow', 'wander', 'inquiry', 'silence']
-        : ['follow', 'wander', 'inquiry', 'inquiryEnd', 'deep', 'gap', 'quiet', 'restart'];
-  }
-}
-
-export function makePlan(input) {
-  const { minutes: m, practice: p, extras: added } = normalize(input);
-  const phases = [];
-  const track = [];
-  let cursor = 0;
-  function add(id, seconds, keys) {
-    const phase = { ...describe(id), start: cursor, seconds };
-    phases.push(phase);
-    // Every clip has room to finish. Leave additional quiet at the end of each phase.
-    keys.forEach((key, i) => {
-      const at = Math.floor((i * seconds) / (keys.length + 0.35));
-      track.push({ key, text: cues[key], at: cursor + at, phase: phases.length - 1 });
-    });
-    cursor += seconds;
-  }
-  if (p === 'timer') add(p, m * 60, []);
-  else {
-    const [centre, root, flow, focus, end] = foundation(m);
-    const core = m * 60 - centre - root - flow - focus - end;
-    if (added.includes('walk'))
-      add('walk', extras.walk * 60, ['beginWalk', 'step', 'turn', 'move', 'endWalk']);
-    if (added.includes('standing'))
-      add('standing', extras.standing * 60, [
-        'stand',
-        'ball',
-        'belly',
-        'orbit',
-        'opening',
-        'silk',
-        'sky',
-      ]);
-    if (added.includes('seated'))
-      add('seated', extras.seated * 60, ['seated', 'seatedBody', 'seatedMind', 'levels']);
-    add('centre', centre, m < 8 ? ['shortSeat'] : ['settle', 'centre', 'head']);
-    add(
-      'root',
-      root,
-      m < 8
-        ? ['contact', 'rootOut']
-        : m < 12
-          ? ['rootIn', 'rootTrace', 'rootOut']
-          : ['scan', 'front', 'back', 'core', 'roots'],
-    );
-    add('flow', flow, m < 8 ? ['shortFlow'] : ['flow', 'expand', 'field']);
-    add(
-      'focus',
-      focus,
-      m < 8 ? ['focus'] : m < 12 ? ['count', 'release'] : ['focus', 'count', 'release'],
-    );
-    if (added.includes('chant')) add('chant', extras.chant * 60, ['chant', 'one', 'both', 'ending']);
-    add(p, core, mainCues(p, core));
-    add('integrate', end, end < 60 ? ['promise', 'finish'] : ['promise', 'integrate', 'finish']);
-    track.at(-1).at = cursor - 16;
-  }
-  return { phases, track, total: cursor };
-}
-
-export function timeAt(plan, seconds) {
-  const phase = Math.max(
-    0,
-    plan.phases.findLastIndex((s) => seconds >= s.start),
-  );
-  const cue = plan.track.findLastIndex((c) => seconds >= c.at);
-  return { phase, cue, step: plan.phases[phase], prompt: plan.track[cue] };
-}
-export const clock = (s) =>
-  [Math.floor(s / 60), Math.floor(s % 60)].map((n) => String(n).padStart(2, '0')).join(':');
-export const duration = (s) =>
-  s < 60 ? s + ' sec' : s % 60 ? Math.floor(s / 60) + 'm ' + (s % 60) + 's' : s / 60 + ' min';

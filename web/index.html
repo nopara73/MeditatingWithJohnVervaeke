@@ -3,31 +3,38 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#f9f8f3" />
+    <meta name="theme-color" content="#faf9f6" />
     <meta
       name="description"
-      content="A quiet browser companion to John Vervaeke’s meditation course. Practise Vipassana, Metta, Prajna or inquiry at your own pace with optional spoken cues."
+      content="Learn to meditate one skill at a time. Short guided practices adapted from John Vervaeke’s teaching. No account required."
     />
+    <meta property="og:title" content="Meditating with John Vervaeke" />
+    <meta
+      property="og:description"
+      content="An independent guide to John Vervaeke’s meditation course. Start with one breath and build at your own pace."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://nopara73.github.io/MeditatingWithJohnVervaeke/" />
+    <meta
+      property="og:image"
+      content="https://nopara73.github.io/MeditatingWithJohnVervaeke/assets/share.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Meditating with John Vervaeke. Learn one skill at a time. The timer is set to three minutes."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
     <title>Meditating with John Vervaeke</title>
-    <link rel="icon" type="image/svg+xml" href="./assets/lotus.svg" />
-    <link rel="preload" href="./assets/dawn.webp" as="image" />
-    <link rel="preload" href="./assets/newsreader.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" type="image/svg+xml" href="./assets/mark.svg" />
     <link rel="preload" href="./assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./style.css" />
-    <script type="module" src="./app.js"></script>
+    <link rel="stylesheet" href="./course.css" />
+    <script type="module" src="./learn.js"></script>
   </head>
   <body>
-    <div id="app">
-      <div class="loader">
-        <img
-          src="./assets/lotus.svg"
-          alt="Meditating with John Vervaeke"
-          width="62"
-          height="56"
-        /><noscript>Enable JavaScript to use the practice timer.</noscript>
-      </div>
-    </div>
-    <dialog id="panel" aria-labelledby="panel-title"></dialog>
+    <div id="app"><noscript>Turn on JavaScript to start your first exercise.</noscript></div>
+    <dialog aria-labelledby="sheet-title"></dialog>
     <div id="notice" role="status"></div>
   </body>
 </html>

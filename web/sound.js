@@ -4,7 +4,6 @@ export class SessionSound {
     this.report = onError;
     this.cache = new Map();
     this.epoch = 0;
-    this.bed = null;
     this.scheduled = new Set();
   }
   unlock() {
@@ -13,9 +12,7 @@ export class SessionSound {
         const Audio = window.AudioContext || window.webkitAudioContext;
         const ctx = (this.ctx = new Audio());
         this.voice = ctx.createGain();
-        this.environment = ctx.createGain();
         this.voice.connect(ctx.destination);
-        this.environment.connect(ctx.destination);
       }
       if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => this.report('audio'));
       return true;
@@ -27,7 +24,6 @@ export class SessionSound {
   setLevels(prefs) {
     if (!this.ctx) return;
     this.voice.gain.setTargetAtTime(prefs.volume / 100, this.ctx.currentTime, 0.04);
-    this.environment.gain.setTargetAtTime(prefs.environment / 100, this.ctx.currentTime, 0.08);
   }
   load(voice, key) {
     const url = './audio/' + voice + '/' + key + '.mp3';
@@ -52,7 +48,7 @@ export class SessionSound {
     this.scheduled.clear();
     if (!this.ctx) return;
     const stop = this.ctx.currentTime;
-    for (const group of [this.bed, this.bus]) {
+    for (const group of [this.bus]) {
       if (!group) continue;
       group.output.gain.cancelScheduledValues(stop);
       group.output.gain.setTargetAtTime(0, stop, 0.025);
@@ -63,7 +59,6 @@ export class SessionSound {
       }
       setTimeout(() => group.output.disconnect(), 225);
     }
-    this.bed = null;
     this.bus = null;
   }
   group(destination) {
@@ -92,70 +87,6 @@ export class SessionSound {
       osc.stop(time + tail + 0.01);
     }
   }
-  texture(type) {
-    if (type === 'off') return;
-    const ctx = this.ctx;
-    const bed = (this.bed = this.group(this.environment));
-    const out = bed.output;
-    const now = ctx.currentTime;
-    out.gain.setValueAtTime(0, now);
-    out.gain.linearRampToValueAtTime(1, now + 1.8);
-    if (type === 'haze') {
-      for (const [frequency, value] of [
-        [110, 0.055],
-        [110.23, 0.044],
-        [165, 0.029],
-        [220, 0.021],
-        [329.6, 0.011],
-      ]) {
-        const tone = ctx.createOscillator(),
-          gain = ctx.createGain();
-        tone.frequency.value = frequency;
-        gain.gain.value = value;
-        tone.connect(gain).connect(out);
-        tone.start();
-        bed.sources.push(tone);
-      }
-      return;
-    }
-    if (!this.noise) {
-      const noise = (this.noise = ctx.createBuffer(2, ctx.sampleRate * 8, ctx.sampleRate));
-      for (let ch = 0; ch < 2; ch++) {
-        let slide = 0;
-        const data = noise.getChannelData(ch);
-        for (let i = 0; i < data.length; i++) {
-          slide = 0.93 * slide + 0.12 * (Math.random() * 2 - 1);
-          data[i] = slide;
-        }
-      }
-    }
-    const source = ctx.createBufferSource(),
-      filter = ctx.createBiquadFilter(),
-      gain = ctx.createGain();
-    source.buffer = this.noise;
-    source.loop = true;
-    filter.type = 'lowpass';
-    filter.Q.value = 0.15;
-    filter.frequency.value = type === 'ocean' ? 620 : 6000;
-    gain.gain.value = type === 'ocean' ? 0.55 : 0.38;
-    source.connect(filter).connect(gain).connect(out);
-    source.start();
-    bed.sources.push(source);
-    if (type === 'ocean') {
-      for (const [rate, level] of [
-        [0.092, 0.31],
-        [0.057, 0.18],
-      ]) {
-        const lfo = ctx.createOscillator(),
-          depth = ctx.createGain();
-        depth.gain.value = level;
-        lfo.frequency.value = rate;
-        lfo.connect(depth).connect(gain.gain);
-        lfo.start();
-        bed.sources.push(lfo);
-      }
-    }
-  }
   async speak(voice, key, at, cutoff, replay = false) {
     const stamp = this.epoch;
     const audio = await this.load(voice, key);
@@ -174,15 +105,15 @@ export class SessionSound {
     source.stop(cutoff);
     this.bus.sources.push(source);
   }
-  preview(prefs, kind) {
+  preview(prefs, kind, key = 'breathA') {
     if (!this.unlock()) return;
     this.clear();
     this.setLevels(prefs);
     this.bus = this.group(this.voice);
     const at = this.ctx.currentTime;
-    if (kind === 'voice') this.speak(prefs.voice, 'focus', at, at + 15);
+    if (kind === 'voice') this.speak(prefs.voice, key, at, at + 15);
     else if (kind === 'bell') this.bell(at);
-    else this.texture(prefs.ambience);
+
     const stamp = this.epoch;
     setTimeout(
       () => {
@@ -193,26 +124,17 @@ export class SessionSound {
   }
   start(plan, prefs, elapsed, replay = false) {
     this.clear();
-    if (!this.unlock()) return;
+    if (prefs.guide === 'silent' || !this.unlock()) return;
     this.setLevels(prefs);
     this.bus = this.group(this.voice);
     this.base = this.ctx.currentTime - elapsed;
     this.total = plan.total;
-    this.texture(prefs.ambience);
-    if (this.bed) {
-      const gain = this.bed.output.gain;
-      const finish = this.base + this.total;
-      if (finish - this.ctx.currentTime > 5) {
-        gain.setValueAtTime(1, finish - 2);
-        gain.linearRampToValueAtTime(0, finish);
-      }
-    }
     this.schedule(plan, prefs, elapsed, replay);
   }
   schedule(plan, prefs, elapsed, replay = false) {
     if (!this.bus) return;
     const now = this.ctx.currentTime;
-    const voice = prefs.guide === 'voice' && prefs.practice !== 'timer';
+    const voice = prefs.guide === 'voice';
     const ring = prefs.guide === 'bells' || (prefs.guide === 'voice' && prefs.bells);
     const once = (id, action) => {
       if (!this.scheduled.has(id)) {

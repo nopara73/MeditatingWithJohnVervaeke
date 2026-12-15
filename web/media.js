@@ -4,13 +4,10 @@ export class MediaSound {
     this.report = onError;
     this.voice = new Audio();
     this.bell = new Audio('./audio/bell.mp3');
-    this.bed = new Audio();
-    this.bed.loop = true;
     this.clear();
   }
   setLevels(prefs) {
     this.bell.volume = this.voice.volume = prefs.volume / 100;
-    this.bed.volume = prefs.environment / 100;
   }
   play(element, file, offset = 0) {
     element.src = './audio/' + file + '.mp3';
@@ -21,23 +18,19 @@ export class MediaSound {
   }
   clear() {
     clearTimeout(this.delay);
-    for (const player of [this.bell, this.voice, this.bed]) player.pause();
+    for (const player of [this.bell, this.voice]) player.pause();
     this.last = null;
     this.phase = null;
   }
-  preview(prefs, kind) {
+  preview(prefs, kind, key = 'breathA') {
     this.clear();
     this.setLevels(prefs);
-    this.play(
-      kind === 'voice' ? this.voice : kind === 'bell' ? this.bell : this.bed,
-      kind === 'voice' ? prefs.voice + '/focus' : kind === 'bell' ? 'bell' : prefs.ambience,
-    );
-    this.delay = setTimeout(() => this.clear(), kind === 'voice' ? 11500 : 6000);
+    if (kind === 'voice') this.play(this.voice, prefs.voice + '/' + key);
+    else this.play(this.bell, 'bell');
   }
   start(plan, prefs, elapsed) {
     this.clear();
     this.setLevels(prefs);
-    if (prefs.ambience !== 'off') this.play(this.bed, prefs.ambience);
     this.schedule(plan, prefs, elapsed);
   }
   schedule(plan, prefs, elapsed) {
