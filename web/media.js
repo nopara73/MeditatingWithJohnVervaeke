@@ -1,16 +1,20 @@
+// The build puts audio beside the versioned modules. A returning browser
+// can never pair today's instruction with a cached recording of older words.
+export const recording = (file) => new URL('./audio/' + file + '.mp3', import.meta.url).href;
+
 // A simple fallback for browsers with HTML audio and no AudioContext.
 export class MediaSound {
   constructor(onError) {
     this.report = onError;
     this.voice = new Audio();
-    this.bell = new Audio('./audio/bell.mp3');
+    this.bell = new Audio(recording('bell'));
     this.clear();
   }
   setLevels(prefs) {
     this.bell.volume = this.voice.volume = prefs.volume / 100;
   }
   play(element, file, offset = 0) {
-    element.src = './audio/' + file + '.mp3';
+    element.src = recording(file);
     element.currentTime = offset;
     element.play().catch((e) => {
       if (e.name !== 'AbortError') this.report('audio');

@@ -31,6 +31,7 @@ const version = digest.update(worker).digest('hex').slice(0, 16);
 const folder = 'course-' + version;
 const modules = path.join(dist, folder);
 mkdirSync(modules);
+renameSync(path.join(dist, 'audio'), path.join(modules, 'audio'));
 for (const name of readdirSync(dist).filter((n) => n.endsWith('.js'))) {
   renameSync(path.join(dist, name), path.join(modules, name));
 }

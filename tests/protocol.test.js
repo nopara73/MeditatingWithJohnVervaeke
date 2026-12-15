@@ -10,7 +10,6 @@ import {
   cueAt,
   decide,
   startStep,
-  cueText,
   settings,
   voiceNames,
 } from '../web/protocol.js';
@@ -119,9 +118,12 @@ test('Each lesson builds on prior skills at its own pace', () => {
   ];
   for (const l of course) {
     assert.match(l.source, /^https:\/\/www.youtube.com\/watch\?v=[\w-]{11}&t=\d+s$/);
-    assert.ok(l.aim && l.question && l.hint && l.why && l.practice && l.aim !== l.practice);
+    assert.ok(l.aim && l.question && l.hint && l.why);
     const learn = makePlan(2 * l.index),
       practice = makePlan(2 * l.index + 1);
+    assert.equal(describe(2 * l.index).aim, describe(2 * l.index + 1).aim);
+    assert.deepEqual(learn.sections, practice.sections);
+    assert.equal(learn.sections.at(-1).title, l.title);
     assert.ok(learn.track.length > practice.track.length, l.key);
     for (const c of practice.track) assert.ok(learn.track.some((x) => x.key === c.key && x.at === c.at));
     for (const p of [learn, practice]) {
@@ -144,11 +146,39 @@ test('Each lesson builds on prior skills at its own pace', () => {
   );
 });
 
-test('The visual instructions work with the sound off', () => {
-  for (const opts of [{ guide: 'voice', volume: 0 }, { guide: 'bells' }, { guide: 'silent' }]) {
-    assert.match(cueText(makePlan(0).track[0], opts), /screen/);
-    assert.doesNotMatch(cueText(makePlan(0).track.at(-1), opts), /eyes/);
-  }
+test('Only one technique is taught at each step, with identical text in quiet mode', () => {
+  const ambiguous =
+    /\b(?:or|either|perhaps|maybe|choose|pick (?:one|a|your)|whichever|nostrils?|nose|reverse|alternatively|could try|for example|your choice|if you like|whatever works|imagine them)\b/i;
+  const check = (l) => {
+    for (const text of [l.title, l.aim, l.why, l.hint, l.question].filter(Boolean))
+      assert.doesNotMatch(text, ambiguous);
+    const p = planFor(l);
+    const names = keys(p);
+    assert.match(p.track.find((c) => c.key === 'arrive').text, /right palm over your belly button/i);
+    for (const c of p.track) {
+      assert.equal(c.text, cues[c.key]);
+      assert.doesNotMatch(c.text, ambiguous);
+    }
+    if (names.includes('frictionA')) ordered(p, ['frictionA', 'frictionB', 'frictionC']);
+    if (names.includes('switchB')) {
+      ordered(p, ['everyoneA', 'passA', 'spaceA', 'switchB', 'switchC']);
+      assert.match(cues.switchB, /breathe in, wish everyone well.*breathe out, notice the pause/);
+    }
+    if (names.includes('process')) ordered(p, ['senseA', 'process']);
+    if (names.includes('spaceA')) ordered(p, ['passA', 'spaceA']);
+    if (names.includes('soft')) ordered(p, ['tallyA', 'soft']);
+    if (names.includes('moodA')) ordered(p, ['moodA', 'moodB', 'moodC', 'moodD']);
+  };
+  for (let step = 0; step < steps; step++) check(describe(step));
+  for (const count of cycle.keys())
+    for (const sparse of [true, false])
+      for (const overlap of [true, false])
+        check(describe(steps, { count, sparse, overlap, additions: additions.map((a) => a.id) }));
+  for (const a of additions) assert.doesNotMatch(a.intro, ambiguous);
+  check(describe(steps, { short: true }));
+  assert.match(cues.nameA, /thinking once/);
+  assert.match(cues.tallyA, /count one as the breath ends/);
+  assert.match(cues.passA, /count one as a thought begins/);
 });
 test('Readiness is required on every step, including after a reload', () => {
   let state = restore();

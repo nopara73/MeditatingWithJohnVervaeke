@@ -1,4 +1,5 @@
-import { source } from './curriculum.js';
+import { cues } from './cues.js';
+import { source, root } from './curriculum.js';
 
 // These are short, optional versions of the later exercises. Their time is
 // additional to the sit. A change of posture always gets its own transition.
@@ -8,7 +9,7 @@ export const additions = [
     title: 'Slow walking',
     minutes: 5,
     intro:
-      'Clear a short path near a chair. Keep your eyes open. Feel your weight settle onto one foot before taking a small step with the other. Ordinary turns are fine.',
+      'Stand beside a chair on a clear, level path. Shift your weight to your left foot. Step with your right heel first. At the end of the path, turn with small steps.',
     demos: [
       [82, 86, 'First steps'],
       [84, 128, 'Turning'],
@@ -31,7 +32,7 @@ export const additions = [
     title: 'Standing movement',
     minutes: 4,
     intro:
-      'Begin with soft knees and rounded arms. Let a small turn of your hips carry your hands. John demonstrates the longer sequence and the circular arm movements.',
+      'Stand with your feet hip width apart and your knees soft. Hold your palms facing each other, then turn gently to the left and right from your hips.',
     demos: [
       [55, 166, 'Standing posture'],
       [55, 430, 'Opening and closing'],
@@ -53,7 +54,7 @@ export const additions = [
     title: 'Seated movement',
     minutes: 3,
     intro:
-      'Move your hands apart and back. Let that same movement continue in your attention as your hands settle. This version keeps the breathing natural throughout.',
+      'Sit upright on a chair with both feet flat. Move your palms apart to shoulder width, then bring them back together. Lower your hands to your thighs.',
     demos: [
       [65, 356, 'Hand movements'],
       [65, 761, 'Full demonstration'],
@@ -71,7 +72,7 @@ export const additions = [
     title: 'Two notes',
     minutes: 2,
     intro:
-      'John alternates a low “Om” with a slightly higher “One”. Feel the first sound in your body and hear the second reach into the room. You can also imagine the sounds.',
+      'Sing a low “Om” on one outbreath. Take a quiet breath, then sing “One” a little higher. Continue with one quiet breath between sounds.',
     demos: [[74, 352, 'Hear John chant']],
     cues: [
       [0, 'toneStart'],
@@ -86,7 +87,7 @@ export const additions = [
     title: 'Reflective reading',
     minutes: 4,
     intro:
-      'After sitting, read two short passages aloud. Notice which words hold your attention, then picture an ordinary moment seen through those words. You can use your own book.',
+      'Read the three lines on the screen aloud. At the next passage, listen for the word you stress most in its last sentence.',
     demos: [
       [45, 1036, 'How to read this way'],
       [45, 1923, 'A second reading'],
@@ -103,7 +104,7 @@ export const additions = [
   },
 ];
 
-// Original pairs of verse and prose. People can also bring their own text.
+// Each reading starts with three lines of verse, followed by one prose passage.
 const readings = [
   [
     'The kettle falls silent.\nA sparrow on the sill\nwas singing all along.',
@@ -150,21 +151,10 @@ export function routineSettings(raw) {
 }
 
 // Keep the opening familiar. Counting breaths has served its purpose by now.
-const settle = [
-  [16, 'centre'],
-  [38, 'welcome', true],
-  [60, 'scanA'],
-  [86, 'scanB'],
-  [112, 'scanC'],
-  [140, 'release', true],
-  [165, 'ground'],
-  [192, 'rhythm'],
-  [235, 'alert'],
-  [290, 'reset', true],
-];
+const settle = [...root, [186, 'rhythm'], [235, 'alert'], [290, 'reset', true]];
 const observe = [
   [340, 'investigate'],
-  [402, 'process', true],
+  [402, 'witness', true],
   [460, 'passA'],
   [512, 'passB', true],
   [569, 'spaceA'],
@@ -179,15 +169,16 @@ const care = [
   [455, 'closeC', true],
   [500, 'strangerA'],
   [548, 'roles'],
-  [596, 'frictionA', true],
-  [632, 'frictionC', true],
+  [584, 'frictionA'],
+  [609, 'frictionB'],
+  [642, 'frictionC'],
   [670, 'everyoneA'],
   [721, 'wider'],
   [780, 'everyoneC'],
 ];
 const alternate = [
   [330, 'selfA'],
-  [362, 'closeA', true],
+  [362, 'closeA'],
   [399, 'everyoneA'],
   [432, 'everyoneC', true],
   [470, 'passA'],
@@ -195,7 +186,7 @@ const alternate = [
   [563, 'switchB'],
   [605, 'switchC'],
   [662, 'switchSlow', true],
-  [730, 'switchRest', true],
+  [730, 'switchRest'],
   [793, 'switchLong'],
 ];
 const inquiry = [
@@ -214,9 +205,9 @@ export const cycle = [
     title: 'Watch thoughts pass',
     source: [31, 578],
     end: 'use',
-    aim: 'Let thoughts come and go. Notice where one ends and the next begins.',
-    why: 'Step back by counting a few thoughts. Drop the count when you can sense the intervals between them.',
-    hint: 'Next time you pick up an everyday object, notice how you handle it.',
+    aim: 'Count each new thought once. At the cue, stop counting and notice the pause after each thought.',
+    why: 'If a story carries you away, follow one breath at your belly. Return to the end of the next thought.',
+
     cues: observe,
   },
   {
@@ -224,9 +215,8 @@ export const cycle = [
     title: 'Widen your concern',
     source: [11, 1437],
     end: 'help',
-    aim: 'Start with yourself and a friend. Let the same wish reach people you barely know.',
-    why: 'When a familiar role comes to mind, leave room for something you have yet to learn about that person.',
-    hint: 'Choose one small thing you can do for someone today.',
+    aim: 'Picture the last friend you spoke to. Widen the wish from that friend to everyone in the world.',
+    why: 'Picture the last friend you spoke to, then the last person you passed on the street. At each cue, extend the wish to the next person.',
     cues: care,
   },
   {
@@ -234,22 +224,20 @@ export const cycle = [
     title: 'Change direction',
     source: [36, 1072],
     end: 'bridge',
-    aim: 'Move between care for others and the pause between thoughts. Keep your breathing easy.',
-    why: 'Practise changing direction with the breath. Take several breaths each way or reverse the order if that feels easier.',
-    hint: 'Leave a little space before you reply in your next conversation.',
+    aim: 'As you breathe in, wish everyone well. As you breathe out, notice the pause between thoughts.',
+    why: 'Let your breathing stay natural. If you lose the rhythm, feel one full breath under your right hand. Return to the wish on the next breath in.',
     cues: alternate,
   },
   {
     key: 'observe',
-    title: 'Notice the first hint',
+    title: 'Catch the first hint',
     source: [31, 655],
     end: 'intention',
-    aim: 'Follow a sensation as it changes. Then look for the moment a thought starts to form.',
-    why: 'It’s enough to notice a transition. If you find yourself trying to stop a thought, return to the breath and start again.',
-    hint: 'Notice one impulse just before you act on it today.',
+    aim: 'Start with the pressure of your left hand on your thigh. Later, notice the first hint of a new thought.',
+    why: 'When the thought count stops, listen for the moment before words form. If you drift, feel one breath at your belly.',
     cues: [
       [339, 'senseA'],
-      [387, 'senseB', true],
+      [387, 'senseB'],
       [442, 'senseC'],
       [499, 'passA'],
       [566, 'spaceA'],
@@ -261,12 +249,11 @@ export const cycle = [
   },
   {
     key: 'care',
-    title: 'Beyond familiar faces',
+    title: 'Picture a passerby',
     source: [11, 1552],
     end: 'listen',
-    aim: 'Picture a familiar stranger. Stay interested in their life as you widen the circle.',
-    why: 'When the wider circle starts to feel distant, try going back to just one person.',
-    hint: 'Give someone you see often a chance to surprise you.',
+    aim: 'Picture the last person you passed on the street. Wish them well, then include everyone on your street.',
+    why: 'Picture the person arriving home. Silently say “May you be well.” For the whole street, use “May we all be well.”',
     cues: [
       [336, 'selfA'],
       [395, 'closeA'],
@@ -282,27 +269,25 @@ export const cycle = [
   },
   {
     key: 'combine',
-    title: 'Find an easy rhythm',
+    title: 'Follow the rhythm',
     source: [36, 559],
     end: 'action',
-    aim: 'Let attention move out and back with the breath. Give each direction the time it needs.',
-    why: 'An easy shift can take a long time to learn. A brief sense of the other direction is enough.',
-    hint: 'Take one natural breath before switching tasks today.',
+    aim: 'Feel your hand move out as you wish everyone well. As it moves back, notice the pause between thoughts.',
+    why: 'Keep the same direction on every breath. If you lose track, follow one breath at your belly and resume the wish on the next breath in.',
     cues: [
       ...alternate.filter(([at]) => at < 660),
       [663, 'switchFree'],
-      [730, 'switchRest', true],
+      [730, 'switchRest'],
       [795, 'switchLong'],
     ],
   },
   {
     key: 'inquire',
-    title: 'Stay with a question',
+    title: 'Stay with one question',
     source: [16, 756],
     end: 'intention',
-    aim: 'Ask “Who am I?” Notice the answers that appear, then gently ask again.',
-    why: 'Stay with the curiosity behind the question, even after the familiar answers run out.',
-    hint: 'Notice one role you step into today. What else could you bring to it?',
+    aim: 'Ask “Who am I?” Hear the first answer once. Feel one full breath at your belly, then ask again.',
+    why: 'Wait for the answer as you follow the movement of your right palm. If you start explaining, finish the current word and return to your belly.',
     cues: inquiry,
   },
 ];
@@ -319,9 +304,9 @@ export function dailyLesson(raw) {
       day,
       title: 'A short return',
       minutes: 5,
-      aim: 'Settle, feel a few breaths and begin again. Your next session stays in place.',
+      aim: 'Rest your right palm over your belly button. Compare how far your hand moves on two breaths.',
       why: 'A short sit keeps the habit going on a busy day. Your usual length and optional exercises will return next time.',
-      hint: 'Your place in the rotation is saved.',
+      hint: cues.bridge,
       source: source([1, 2214]),
       sequence: [...settle.filter(([at]) => at < 220), [222, 'alert'], [260, 'bridge']],
       sections: [{ start: 0, title: 'A short return' }],
@@ -348,7 +333,9 @@ export function dailyLesson(raw) {
     }
     sequence.push([transition, 'sitDown']);
   }
-  section(offset, 'Settle into your seat');
+  section(offset, 'Find your balance');
+  section(offset + root.find(([, key]) => key === 'scanA')[0], 'Scan down three lines');
+  section(offset + settle.find(([, key]) => key === 'rhythm')[0], 'Follow your belly');
   sequence.push([offset, 'arrive']);
   for (const [at, key, extra] of settle) if (!extra || !r.sparse) sequence.push([offset + at, key]);
   // Extra minutes go to the main practice, never to the instructions for getting seated.
@@ -370,11 +357,12 @@ export function dailyLesson(raw) {
   }
   for (const [at, key, extra] of focus) if (!extra || !r.sparse) sequence.push([stamp(at), key]);
   offset += r.minutes * 60;
-  sequence.push([offset - 40, item.end]);
   const reading = enabled.find((a) => a.id === 'read');
+  sequence.push([offset - 40, reading ? 'steady' : item.end]);
   if (reading) append(reading);
   return {
     ...item,
+    hint: reading ? cues.readAct : cues[item.end],
     daily: true,
     day,
     overlap,
@@ -389,8 +377,8 @@ export function dailyLesson(raw) {
       ? {
           title: 'Hold both in view',
           source: source([36, 881]),
-          aim: 'As you shift attention, see whether a trace of one direction stays with the other.',
-          why: 'Only explore this when switching feels easy. You can return to simple alternation at any time.',
+          aim: 'Wish everyone well as you breathe in. As you breathe out, notice how much of that wish remains in the pause.',
+          why: 'Keep the direction fixed. At the last cue, return to the wish on the inbreath and the pause on the outbreath.',
         }
       : {}),
     reading: reading ? { start: offset - reading.minutes * 60, pair: readings[day] } : null,

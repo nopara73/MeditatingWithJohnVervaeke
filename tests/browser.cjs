@@ -98,13 +98,15 @@ async function main() {
     await page.goto(url);
     await find('start').waitFor();
     await page.evaluate(() => document.fonts.ready);
-    assert.equal(await text('h1'), 'Return to the breath');
+    assert.equal(await text('h1'), 'Feel your belly move');
     assert.equal(await text('#amount'), '2');
+    assert.match(await text('.intro p'), /right palm over your belly button/);
+    const initialInstruction = await text('.intro p');
     assert.equal(await page.locator('#minutes,[data-act="more"],[data-act="less"]').count(), 0);
     assert.match(await text('.passes [aria-current]'), /Learn/);
     assert.doesNotMatch(
       await text('#app'),
-      /Name a distraction|Count complete breaths|Vipassana|Awakening/i,
+      /Name the thought|Count complete breaths|Vipassana|Awakening/i,
     );
     for (const [width, height] of [
       [320, 620],
@@ -128,15 +130,17 @@ async function main() {
     }
     await click('progress');
     assert.equal(await page.locator('dialog .entry').count(), 1);
-    assert.doesNotMatch(await text('dialog'), /Name a distraction/);
+    assert.doesNotMatch(await text('dialog'), /Name the thought/);
     await modal('notes');
-    assert.match(await page.locator('dialog a').first().getAttribute('href'), /AdL9Yd0lB_k&t=953s/);
+    assert.match(await page.locator('dialog a').first().getAttribute('href'), /AdL9Yd0lB_k&t=923s/);
     await page.keyboard.press('Escape');
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('+');
     assert.equal(await text('#amount'), '2');
     await click('notes');
+    assert.match(await text('.landmarks'), /Sit upright[\s\S]*Feel your belly move/);
     await page.locator('summary').click();
+    assert.match(await text('.script'), /Right palm over your belly button/);
     assert.deepEqual(await page.locator('.script time').allTextContents(), [
       '0:00',
       '0:14',
@@ -154,7 +158,7 @@ async function main() {
     await page.evaluate(() => (window.clips = []));
     await click('start');
     await page.waitForFunction(() => window.clips.length > 0);
-    assert.match(await text('#cue'), /comfortable seat/);
+    assert.match(await text('#cue'), /Right palm over your belly button/);
     await click('pause');
     const fixed = await text('#elapsed');
     await advance(10);
@@ -164,7 +168,7 @@ async function main() {
     await click('clock');
     await click('pause');
     await advance(31);
-    assert.match(await text('#cue'), /one breath|breathing|your mind|Follow one breath/i);
+    assert.match(await text('#cue'), /right hand move out/);
     await click('replay');
     assert.equal(await find('pause').getAttribute('aria-label'), 'Resume');
     await click('end');
@@ -175,7 +179,7 @@ async function main() {
     await page.reload();
     await click('start');
     await finish();
-    assert.match(await text('h1'), /find your breath/);
+    assert.match(await text('h1'), /feel one full breath/);
     assert.equal((await state()).level, 0);
     assert.equal((await state()).pending, 0);
     await page.reload();
@@ -185,8 +189,9 @@ async function main() {
     await finish();
     await click('ready');
     assert.equal((await state()).level, 1);
-    assert.equal(await text('h1'), 'Return to the breath');
+    assert.equal(await text('h1'), 'Feel your belly move');
     assert.match(await text('.passes [aria-current]'), /practice/i);
+    assert.equal(await text('.intro p'), initialInstruction);
     await click('notes');
     await modal('review:0');
     assert.equal((await state()).level, 1);
@@ -204,13 +209,13 @@ async function main() {
     await finish();
     await click('ready');
     assert.equal((await state()).level, 2);
-    assert.equal(await text('h1'), 'Name a distraction');
+    assert.equal(await text('h1'), 'Name the thought');
     await click('progress');
     await modal('review:0');
     await click('start');
     await finish();
     await click('ready');
-    assert.equal(await text('h1'), 'Name a distraction');
+    assert.equal(await text('h1'), 'Name the thought');
     assert.equal((await state()).level, 2);
     await click('progress');
     await modal('history');
@@ -225,7 +230,7 @@ async function main() {
     await modal('toggle:clock');
     await modal('close');
     await click('start');
-    assert.match(await text('#cue'), /screen/);
+    assert.match(await text('#cue'), /Right palm over your belly button/);
     assert.equal(await find('replay').count(), 0);
     assert.ok(!(await page.locator('#elapsed').isVisible()));
     await click('settings');
@@ -263,7 +268,7 @@ async function main() {
     await click('progress');
     assert.equal(await page.locator('dialog .entry').count(), 24);
     await modal('review:46');
-    assert.equal(await text('h1'), 'Shift your attention');
+    assert.equal(await text('h1'), 'Change direction');
     await click('current');
     // A one-off short sit leaves the rotation and settings alone.
     await click('routine');
@@ -301,7 +306,7 @@ async function main() {
     await advance(180);
     assert.equal(await text('#phase'), 'Two notes');
     await advance(120);
-    assert.match(await text('#phase'), /seat/);
+    assert.match(await text('#phase'), /balance/);
     await click('end');
     await modal('save');
     await page.reload();
@@ -327,10 +332,10 @@ async function main() {
       'Watch thoughts pass',
       'Widen your concern',
       'Change direction',
-      'Notice the first hint',
-      'Beyond familiar faces',
-      'Find an easy rhythm',
-      'Stay with a question',
+      'Catch the first hint',
+      'Picture a passerby',
+      'Follow the rhythm',
+      'Stay with one question',
     ].entries()) {
       assert.equal(await text('h1'), title);
       assert.equal((await state()).routine.count, day);
@@ -367,7 +372,7 @@ async function main() {
     await page.reload();
     assert.equal(await text('h1'), 'Daily practice');
     await click('start');
-    assert.match(await text('#cue'), /still feel a little/);
+    assert.match(await text('#cue'), /how much of the pause/);
     await finish();
     await click('ready');
     assert.equal((await state()).level, 48);
@@ -380,7 +385,7 @@ async function main() {
     await page.goto(url + 'daily.html');
     assert.equal(await text('h1'), 'Watch thoughts pass');
     await click('browse:previous');
-    assert.equal(await text('h1'), 'Stay with a question');
+    assert.equal(await text('h1'), 'Stay with one question');
     for (let i = 0; i < 3; i++) await click('browse:next');
     assert.equal(await text('h1'), 'Change direction');
     await click('routine');
@@ -392,7 +397,7 @@ async function main() {
     await click('start');
     await advance(1202);
     await click('ready');
-    assert.equal(await text('h1'), 'Notice the first hint');
+    assert.equal(await text('h1'), 'Catch the first hint');
     assert.deepEqual(await state(), beforePreview);
     await page.locator('header a').click();
     assert.equal(await text('h1'), 'Watch thoughts pass');
@@ -431,7 +436,11 @@ async function main() {
         false,
       );
       assert.equal(
-        await page.evaluate(async () => (await fetch('./audio/cedar/togetherC.mp3')).ok),
+        await page.evaluate(async () => {
+          const script = document.querySelector('script[type="module"]').src;
+          const recording = new URL('./audio/cedar/togetherC.mp3', script);
+          return (await fetch(recording)).ok;
+        }),
         true,
       );
       console.log('Offline reload and playback passed');

@@ -3,9 +3,9 @@ const scope = self.registration.scope;
 const prefix = 'mw-jv:' + scope;
 const current = prefix + version;
 const shell = files.filter(
-  (p) => !p.startsWith('audio/') && !p.startsWith('licenses/') && p !== 'assets/share.png',
+  (p) => !p.endsWith('.mp3') && !p.startsWith('licenses/') && p !== 'assets/share.png',
 );
-const voices = files.filter((p) => p.startsWith('audio/'));
+const voices = files.filter((p) => p.endsWith('.mp3'));
 const url = (path) => new URL(path, scope).href;
 const fresh = (path) => new Request(url(path), { cache: 'reload' });
 

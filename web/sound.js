@@ -1,3 +1,5 @@
+import { recording } from './media.js';
+
 // Audio runs locally. The browser clock can schedule cues even if rendering is throttled.
 export class SessionSound {
   constructor(onError) {
@@ -26,7 +28,7 @@ export class SessionSound {
     this.voice.gain.setTargetAtTime(prefs.volume / 100, this.ctx.currentTime, 0.04);
   }
   load(voice, key) {
-    const url = './audio/' + voice + '/' + key + '.mp3';
+    const url = recording(voice + '/' + key);
     if (!this.cache.has(url)) {
       const request = fetch(url)
         .then((res) => {

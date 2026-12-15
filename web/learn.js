@@ -1,4 +1,4 @@
-import { cueText, planFor, cueAt, fmt, steps } from './protocol.js';
+import { planFor, instructionAt, cueAt, fmt, steps } from './protocol.js';
 import {
   currentLesson,
   readState,
@@ -149,7 +149,8 @@ function tick(force = false) {
   $('#fill').style.transform = 'scaleX(' + t / plan.total + ')';
   if (force || cue !== session.cue) {
     session.cue = cue;
-    $('#phase').textContent = plan.sections.findLast((s) => s.start <= t).title;
+    const instruction = instructionAt(plan, t);
+    $('#phase').textContent = instruction.title;
     if (plan.reading) {
       const reading = t >= plan.reading.start;
       $('.playing').classList.toggle('reading', reading);
@@ -159,7 +160,7 @@ function tick(force = false) {
         $('#passage').textContent = plan.reading.pair[second ? 1 : 0];
       }
     }
-    $('#cue').textContent = cueText(plan.track[cue], p);
+    $('#cue').textContent = instruction.text;
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
       $('#cue').animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 480 });
   }
@@ -364,7 +365,7 @@ function act(action, el) {
       render(true);
       break;
     case 'notes':
-      show('notes', notes(lesson(), p, !!state.active));
+      show('notes', notes(lesson(), !!state.active));
       break;
     case 'about':
       show('about', about(lesson()));

@@ -24,11 +24,41 @@ export function describe(step, routine) {
   if (!Number.isInteger(step) || step < 0 || step >= steps) throw new RangeError('No such lesson');
   const l = course[Math.floor(step / 2)],
     light = step % 2 === 1;
-  return { ...l, step, light, stage: light ? 'Practice' : 'Learn', aim: light ? l.practice : l.aim };
+  return { ...l, step, light, stage: light ? 'Practice' : 'Learn' };
 }
 
 export function makePlan(step, routine) {
   return planFor(describe(step, routine));
+}
+
+// Build the guide and the player's current instruction from the same cues.
+// The reduced pass keeps the same landmarks even when a reminder is omitted.
+function lessonSections(lesson, track) {
+  if (lesson.sections) return lesson.sections;
+  if (lesson.previous) return [{ start: 0, title: lesson.title }];
+  const headings = {
+    breathA: 'Feel your belly move',
+    scanA: 'Scan down three lines',
+    rhythm: 'Widen your attention',
+    tallyA: 'Count full breaths',
+    soft: 'Compare two breaths',
+    selfA: 'Wish yourself well',
+    closeA: 'Picture a friend',
+    strangerA: 'Picture a passerby',
+    frictionA: 'After a disagreement',
+    everyoneA: 'Wish everyone well',
+    changeA: 'Listen to a thought',
+    investigate: 'Listen to a thought',
+    passA: 'Count new thoughts',
+    spaceA: 'Notice the pause',
+  };
+  const sections = [{ start: 0, title: lesson.index < 3 ? 'Sit upright' : 'Find your balance' }];
+  for (const { at, key } of track) {
+    if (at > lesson.focusAt) break;
+    const title = at === lesson.focusAt ? lesson.title : headings[key];
+    if (title && sections.at(-1).title !== title) sections.push({ start: at, title });
+  }
+  return sections;
 }
 export function planFor(lesson) {
   const total = lesson.minutes * 60;
@@ -39,28 +69,16 @@ export function planFor(lesson) {
     .filter(([, , mode]) => !lesson.light || mode !== 'learn')
     .map(([at, key]) => ({ at, key, text: cues[key] }))
     .sort((a, b) => a.at - b.at);
-  const sections =
-    lesson.sections ??
-    (lesson.focusAt >= 150
-      ? [
-          { start: 0, title: 'Settling in' },
-          { start: lesson.focusAt, title: lesson.title },
-        ]
-      : [{ start: 0, title: lesson.title }]);
+  const sections = lessonSections(lesson, track);
   return { total, track, sections, reading: lesson.reading, phases: [{ start: 0 }] };
+}
+export function instructionAt(plan, t) {
+  const cue = plan.track[cueAt(plan, t)];
+  const section = plan.sections.findLast((s) => s.start <= t);
+  return { title: section.title, text: cue.text };
 }
 export function cueAt(plan, t) {
   return plan.track.findLastIndex((c) => c.at <= t);
-}
-export function cueText(cue, prefs) {
-  if (prefs.guide !== 'voice' || prefs.volume === 0) {
-    if (cue.key === 'arrive')
-      return 'Sit comfortably and rest your hands. Keep the screen in easy view for the next prompt.';
-    if (cue.key === 'leave') return 'Feel the seat beneath you. Take a moment to look around the room.';
-    if (cue.key === 'readStart')
-      return 'Read the short passage aloud, slowly. Notice which words catch your attention.';
-  }
-  return cue.text;
 }
 export function decide(level, step, decision) {
   return step === level && step < steps && decision === 'ready' ? level + 1 : level;

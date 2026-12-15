@@ -3,7 +3,7 @@ import { renderDial } from './dial.js';
 import { totals, titleFor, currentLesson } from './course-state.js';
 import { source } from './curriculum.js';
 import { cycle, additions, durations, dailyLesson } from './routine.js';
-import { planFor, cueText, describe, course, voiceNames, modes, steps, fmt } from './protocol.js';
+import { planFor, instructionAt, describe, course, voiceNames, modes, steps, fmt } from './protocol.js';
 
 const btn = (act, title, glyph, style = 'round', size = 20) =>
   `<button type="button" class="${style}" data-act="${act}" aria-label="${title}" title="${title}">${i(glyph, size)}</button>`;
@@ -80,14 +80,18 @@ export function home(state, l) {
   const { prefs, active } = state;
   const reviewing = l.step < state.level;
   const remaining = active ? Math.ceil(l.minutes * 60 - active.elapsed) : 0;
+  const resume = active ? instructionAt(planFor(l), active.elapsed) : null;
+  const prep = l.enabled?.[0];
   const subtitle = active ? 'Paused' : reviewing ? 'Review' : l.chapter;
   const action = active
     ? 'Resume session'
     : reviewing
       ? 'Start review'
-      : l.daily || l.light
-        ? 'Start practice'
-        : 'Start lesson';
+      : prep && prep.id !== 'read'
+        ? 'Start with ' + prep.title.toLowerCase()
+        : l.daily || l.light
+          ? 'Start practice'
+          : 'Start lesson';
   const back =
     state.level === steps ? 'daily practice' : state.level % 2 ? 'practice' : 'current lesson';
   return (
@@ -99,8 +103,8 @@ export function home(state, l) {
         ? dailyPreview(l)
         : `<div class="eyeline">${active && l.daily ? 'Paused' : l.daily ? dailyLabel(l) : 'Lesson ' + l.number + ' of ' + course.length + '<span></span>' + subtitle}</div>`
     }
-    <h1>${l.title}</h1>
-    <p>${l.enabled?.length && !active && l.enabled[0].id !== 'read' ? 'Begin with ' + l.enabled[0].title.toLowerCase() + '. ' : ''}${l.aim}</p>
+    <h1>${resume?.title ?? l.title}</h1>
+    <p>${resume?.text ?? l.aim}</p>
   </div>
   <section class="instrument" aria-label="Session duration">
    ${timer(active ? `<strong class="clock">${fmt(remaining)}</strong><div class="unit">Remaining</div>` : `<strong class="value" id="amount">${l.minutes}</strong><div class="unit">Minutes</div>`)}
@@ -349,7 +353,7 @@ export function routinePanel(r) {
       ${toggle('sparse', 'Fewer reminders', r.sparse)}
       <p class="note">Keep the main instructions and leave more uninterrupted time between them.</p>
       ${toggle('overlap', 'Explore overlap', r.overlap)}
-      <p class="note">Only when changing direction feels natural. On combined days, see if one experience stays in the background as the other comes forward. This can take months. There’s no deadline.</p>
+      <p class="note">Once switching feels natural, notice whether the wish for others stays with you as you breathe out and attend to the pause. The direction stays the same.</p>
       ${link(source([36, 881]), 'John on switching and overlap')}
     </details>
     <div class="routine-footer">
@@ -358,10 +362,10 @@ export function routinePanel(r) {
     </div>`,
   );
 }
-export function notes(l, prefs, busy) {
+export function notes(l, busy) {
   const plan = planFor(l);
   const sequence = plan.track
-    .map((c) => `<li><time>${fmt(c.at)}</time><span>${cueText(c, prefs)}</span></li>`)
+    .map((c) => `<li><time>${fmt(c.at)}</time><span>${c.text}</span></li>`)
     .join('');
   const sections =
     plan.sections.length > 1
@@ -408,12 +412,13 @@ export function about(lesson) {
     <h3>Meditating with John Vervaeke</h3>
     <p>This independent adaptation starts with a two-minute exercise. Across ${course.length} lessons, you’ll learn a familiar way to settle, then practise observation, care for others and moving between them.</p>
     <p>After the lessons, a rotation of seven sits begins at 15 minutes. You can add time, movement, two sung notes and reading. The schedule follows your progress, so you can always pick up where you left off.</p>
-    <p>The scripts, pacing, short readings and two synthetic voices were created for this app. John teaches the original exercises in the linked videos.</p>
+    <p>John starts with the movement of the abdomen. This adaptation uses the right palm over the belly button as a consistent point of contact. The scripts, pacing, short readings and synthetic voices were created for this app.</p>
+    ${link(source([1, 923]), 'John on following the breath')}
     ${link(lesson.source, 'Watch the current lesson')}
     ${link(source([1, 2214]), 'How long to sit')}
     ${link(source([5, 1287]), 'When to add time')}
     ${link(source([74, 1702]), 'Choosing a routine')}
     ${link('https://www.youtube.com/playlist?list=PLND1JCRq8VujAHvDA482SXF1cJTQrwlx3', 'Original series on YouTube')}
-    <p class="note">If you feel uncomfortable, open your eyes and take a break. Your history stays in this browser.</p>`,
+    <p class="note">If you feel uncomfortable, pause and take a break. Your history stays in this browser.</p>`,
   );
 }

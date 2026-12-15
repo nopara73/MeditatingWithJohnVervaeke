@@ -2,7 +2,9 @@
 
 [Start the course](https://nopara73.github.io/MeditatingWithJohnVervaeke/) · [Try the daily rotation](https://nopara73.github.io/MeditatingWithJohnVervaeke/daily.html) · [Original video series](https://www.youtube.com/playlist?list=PLND1JCRq8VujAHvDA482SXF1cJTQrwlx3)
 
-An independent browser course adapted from John Vervaeke’s teaching. Start with two minutes. Follow one breath, notice when you drift and find your way back. No account required.
+An independent browser course adapted from John Vervaeke’s teaching. Sit on a chair with both feet flat. Rest your right palm over your belly button. Feel your hand move out as you breathe in and back as you breathe out. The first lesson takes two minutes.
+
+The seated exercises follow [John’s use of abdominal movement](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=923s). The app uses a specific hand placement to make that movement easy to find. Each exercise follows one method. The same prompts appear on screen and in both voices, and the quieter pass keeps the same task.
 
 ## Learning the practice
 
@@ -20,7 +22,7 @@ Each lesson has a guided pass and another with fewer prompts. After each sit, ta
 The [seven-session rotation](https://www.youtube.com/watch?v=O8rZNE0hVyA&t=1022s) goes from observation to goodwill to combining them, twice, then ends with a question. It moves forward when you finish and choose Done. You can repeat any sit. Missed days leave your place intact.
 
 - **Timing.** Start at 15 minutes. After the first rotation you can keep that length or try 20 minutes. Edit routine also offers 25 and 30 minutes. The extra time goes to the main exercise. A one-off five-minute session preserves your usual settings and rotation. See [daily duration](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=2214s) and [increasing the challenge](https://www.youtube.com/watch?v=vV0lxsAWp0c&t=1287s).
-- **Changing direction.** Keep your natural breathing rhythm. Take several breaths in each direction if needed. Exploring [overlap](https://www.youtube.com/watch?v=O8rZNE0hVyA&t=881s) is optional and off by default. Try it only when switching feels easy.
+- **Changing direction.** As you breathe in, wish everyone well. As you breathe out, notice the pause between thoughts. Keep breathing naturally. If you lose track, follow one full breath at your belly and resume the wish on the next inbreath. Exploring [overlap](https://www.youtube.com/watch?v=O8rZNE0hVyA&t=881s) is optional and off by default.
 - **Optional practices.** Add slow walking, standing movement, seated movement and two sung notes [before the sit](https://www.youtube.com/watch?v=pBn_Sqv5N_g&t=1848s). Add [reflective reading](https://www.youtube.com/watch?v=j_dUgJCja48&t=1036s) afterwards. The app uses short movement sequences with natural breathing. Open an exercise for John’s full demonstrations. The timer includes each addition, so all five with a 20-minute sit take 38 minutes.
 - **Preview.** Use the arrows on the [preview page](https://nopara73.github.io/MeditatingWithJohnVervaeke/daily.html) to explore all seven sessions without recording history or changing your place. Preview changes last until reload.
 
