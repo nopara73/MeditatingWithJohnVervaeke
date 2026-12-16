@@ -11,7 +11,7 @@ import {
   restAt,
   restOnResume,
   describe,
-  course,
+  sessions as courseSessions,
   voiceNames,
   modes,
   steps,
@@ -33,7 +33,7 @@ const sessionName = (l) =>
 const positionLabel = (l) =>
   sessionName(l) + (l.short || (l.daily && l.previous) ? '' : ' of ' + (l.daily ? cycle.length : steps));
 const label = (l, review) =>
-  `<div class="eyeline">${review ? 'Repeat<span></span>' : ''}${positionLabel(l)}${l.light && !review && !l.previous ? '<span></span>Fewer prompts' : ''}</div>`;
+  `<div class="eyeline">${review ? 'Repeat<span></span>' : ''}${positionLabel(l)}${l.guidance && !review && !l.previous ? '<span></span>' + l.guidance : ''}</div>`;
 const brand = `<button class="brand" data-act="about" aria-label="About Meditating with John Vervaeke">
   <img src="./assets/mark.svg" alt="" width="39" height="37">
   <span>Meditating <span>with John Vervaeke</span></span>
@@ -142,6 +142,7 @@ function practiceSummary(l) {
 export function home(state, l, now = Date.now()) {
   const { prefs, active } = state;
   const reviewing = l.step < state.level;
+  const repeating = reviewing && !state.added.includes(l.step);
   const remaining = active ? Math.ceil(l.minutes * 60 - active.elapsed) : 0;
   const plan = planFor(l, prefs);
   const resume = active ? instructionAt(plan, active.elapsed) : null;
@@ -158,7 +159,7 @@ export function home(state, l, now = Date.now()) {
     !['arrive', 'sitDown', 'standStart', 'walkStart', 'sitMove', 'toneStart'].includes(resume.key);
   const action = active
     ? 'Resume'
-    : reviewing
+    : repeating
       ? 'Repeat session ' + (l.step + 1)
       : state.preview
         ? 'Start preview'
@@ -170,15 +171,13 @@ export function home(state, l, now = Date.now()) {
   const number = l.daily ? l.day + 1 : l.step + 1;
   const repeat = !l.daily && last?.step === l.step;
   const detail = active
-    ? reviewing
+    ? repeating
       ? 'Repeat paused'
       : 'Paused'
-    : reviewing || repeat
+    : repeating || repeat
       ? 'Repeat'
       : !l.daily && l.step > 0
-        ? l.light
-          ? 'Fewer prompts'
-          : 'New skill'
+        ? (l.guidance ?? 'New skill')
         : '';
   const caption =
     state.preview && !active
@@ -215,7 +214,7 @@ export function player(state, lesson, reviewOnly = false) {
       : header(true)) +
     `<main class="playing">
    <div class="intro">
-    <div id="lesson-label">${label(lesson, lesson.step < state.level)}</div>
+    <div id="lesson-label">${label(lesson, lesson.step < state.level && !state.added.includes(lesson.step))}</div>
     <div id="review-label" class="eyeline" hidden>Instruction review<span></span>${reviewOnly ? 'Untimed' : 'Session paused'}</div>
     <h1 id="phase">${lesson.title}</h1>
    </div>
@@ -271,7 +270,7 @@ export function feedback(state, { lesson: l, review }) {
             ? 'Practice complete'
             : sessionName(l) + ' complete';
   const nextName =
-    sessionName(next) + (next.daily || review ? '' : next.light ? ' · Fewer prompts' : ' · New skill');
+    sessionName(next) + (next.daily || review ? '' : ' · ' + (next.guidance ?? 'New skill'));
   return `<header>${brand}</header><main class="feedback">
     <div class="complete-icon">${renderDial()}${i('check', 50)}</div>
     <h1>${title}</h1>
@@ -344,7 +343,7 @@ export function progress(state, lesson, tab = 'path') {
     const added = state.added.includes(n);
     path.push(`<div class="entry">
       <div class="entry-no">${added ? '+' : i('check', 17)}</div>
-      <div><b>${l.title}</b><small>${added ? 'New in this course' : sessionName(l)} · ${l.minutes} min</small></div>
+      <div><b>${l.title}</b><small>${sessionName(l)} · ${l.minutes} min${added ? ' · New' : ''}</small></div>
       ${state.active ? '' : `<button class="link" data-act="review:${n}" aria-label="${added ? 'Open' : 'Repeat'} session ${n + 1}">${added ? 'Open' : 'Repeat'}</button>`}
     </div>`);
   }
@@ -381,15 +380,15 @@ export function progress(state, lesson, tab = 'path') {
   );
 }
 function courseOutline(level) {
-  const chapters = [...new Set(course.map((l) => l.chapter))];
+  const chapters = [...new Set(courseSessions.map((l) => l.chapter))];
   return `<details><summary>Course outline ${i('chevron-down', 16)}</summary>
     <ol class="pathway">${chapters
       .map((title) => {
-        const group = course.filter((l) => l.chapter === title);
+        const group = courseSessions.filter((l) => l.chapter === title);
         const first = group[0],
           last = group.at(-1);
-        const here = first.index * 2 <= level && (last.index + 1) * 2 > level;
-        return `<li ${here ? 'aria-current="step"' : ''}><span>${first.index * 2 + 1}–${last.index * 2 + 2}</span>${title}<small>${first.minutes}–${last.minutes} min</small></li>`;
+        const here = first.step <= level && level <= last.step;
+        return `<li ${here ? 'aria-current="step"' : ''}><span>${first.step + 1}–${last.step + 1}</span>${title}<small>${first.minutes}–${last.minutes} min</small></li>`;
       })
       .join('')}</ol>
     <p>After the course, rotate through seven sessions at your own pace. Start with a 15-minute sit and add time when you’re ready.</p>
@@ -485,7 +484,7 @@ export function notes(l, busy, prefs) {
          : '<h3>Getting ready</h3>'
      }
      <p>${setup(plan, plan.sitStart - 1)}</p>
-     ${l.key !== 'breath' ? `<p>${cues.arrive}</p>` : ''}
+     ${l.aim !== cues.arrive || l.light ? `<p>${cues.arrive}</p>` : ''}
      <p>Let your thighs carry the weight of your hands. If you feel yourself bracing, shift a little and settle back into the chair.</p>
      <p>${!l.daily && !l.previous ? l.hint : 'If you lose your place, feel your belly move with each breath until the next cue.'}</p>
    </div>
@@ -512,7 +511,7 @@ export function about(lesson) {
     'About the course',
     `
     <h3>Meditating with John Vervaeke</h3>
-    <p>This independent adaptation starts with a two-minute exercise. Each of the ${course.length} skills gets two sessions. The second uses fewer prompts.</p>
+    <p>This independent adaptation starts with a two-minute exercise. The first three sessions follow the same breath exercise with fewer prompts each time. From session 4 on, each skill gets a guided session and a quieter one.</p>
     <p>Each finished session saves your place. After session ${steps}, daily practice starts at 15 minutes.</p>
     <p>For the seated practice, your hands rest on your thighs. You follow the movement of your belly as you breathe. We use a chair with a backrest for support.</p>
     <p>The timing, short readings and movement sequences are adaptations. Willow and Cedar are synthetic voices.</p>

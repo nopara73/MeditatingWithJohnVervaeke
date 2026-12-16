@@ -1,8 +1,16 @@
-import { settings, steps, clamp, describe, startStep, course } from './protocol.js';
+import { settings, steps, clamp, describe, startStep, sessions } from './protocol.js';
 import { routineSettings, cycle } from './routine.js';
-import { mappedStep, previousLesson, validPrevious } from './previous.js';
+import {
+  fromPairStep,
+  quietStep,
+  pairedStep,
+  mappedStep,
+  previousLesson,
+  validPrevious,
+} from './previous.js';
 
-export const key = 'mw-jv:course:3';
+export const key = 'mw-jv:course:4';
+const pairedCourse = 'mw-jv:course:3';
 const oldCourse = 'mw-jv:course:2';
 const oldTimer = 'mw-jv:v1:';
 const validTime = (n) => Number.isSafeInteger(n) && n > 0 && n <= 8640000000000000;
@@ -37,14 +45,13 @@ export function restore(data) {
     active: null,
     routine: routineSettings(data?.routine),
     previous: null,
-    // The older course marked whole skills as new. Track the two sessions
-    // independently so replaying one can never award credit for the other.
+    // Older saves may identify the entire skill instead of one session.
     added: Array.isArray(data?.added)
-      ? course.flatMap((l) =>
-          [l.index * 2, l.index * 2 + 1].filter(
-            (n) => n < level && (data.added.includes(n) || data.added.includes(l.key)),
-          ),
-        )
+      ? sessions
+          .filter(
+            ({ step, key }) => step < level && (data.added.includes(step) || data.added.includes(key)),
+          )
+          .map((l) => l.step)
       : [],
   };
   // Earlier releases logged a finished sit, then waited for confirmation.
@@ -83,21 +90,43 @@ export function restore(data) {
   return state;
 }
 
+// Map saved session identities before interpreting the progress cursor. A
+// learner ready for the old session 3 gets the quiet sit first. Anyone who
+// already started the next skill keeps their place and can open it later.
+export function migratePairs(data) {
+  const added = Array.isArray(data?.added) ? data.added.map(fromPairStep) : [];
+  const state = restore({
+    ...data,
+    level: fromPairStep(data?.level),
+    pending: fromPairStep(data?.pending),
+    active: data?.active ? { ...data.active, step: fromPairStep(data.active.step) } : null,
+    log: Array.isArray(data?.log)
+      ? data.log.map((item) => item && { ...item, step: fromPairStep(item.step) })
+      : [],
+    added: [...added, quietStep],
+  });
+  if (state.level === quietStep + 1 && state.active?.step !== state.level) {
+    state.level = quietStep;
+    state.added = state.added.filter((step) => step !== quietStep);
+  }
+  return state;
+}
+
 export function migrate(old) {
   const previous = validPrevious(old?.pending) ? old.pending : old?.active?.step;
-  return restore({
-    level: mappedStep(old?.level),
+  return migratePairs({
+    level: pairedStep(old?.level),
     prefs: old?.prefs,
     previous,
     added: ['foundation', 'sense', 'mood', 'observe', 'care'],
     active: validPrevious(old?.active?.step)
-      ? { ...old.active, step: mappedStep(old.active.step) }
+      ? { ...old.active, step: pairedStep(old.active.step) }
       : null,
-    pending: validPrevious(old?.pending) ? mappedStep(old.pending) : null,
+    pending: validPrevious(old?.pending) ? pairedStep(old.pending) : null,
     log: Array.isArray(old?.log)
       ? old.log
           .filter((s) => s && (s.step === null || validPrevious(s.step)))
-          .map((s) => (s.step === null ? s : { ...s, previous: s.step, step: mappedStep(s.step) }))
+          .map((s) => (s.step === null ? s : { ...s, previous: s.step, step: pairedStep(s.step) }))
       : [],
   });
 }
@@ -106,6 +135,8 @@ export function readState() {
   try {
     const data = localStorage.getItem(key);
     if (data) return restore(JSON.parse(data));
+    const pairs = localStorage.getItem(pairedCourse);
+    if (pairs) return migratePairs(JSON.parse(pairs));
     const last = localStorage.getItem(oldCourse);
     if (last) return migrate(JSON.parse(last));
     const previous = JSON.parse(localStorage.getItem(oldTimer + 'history') || '[]');
@@ -130,6 +161,7 @@ export function clearHistory(state) {
   state.log = [];
   try {
     localStorage.removeItem(oldTimer + 'history');
+    localStorage.removeItem(pairedCourse);
     localStorage.removeItem(oldCourse);
   } catch {}
 }
@@ -151,7 +183,7 @@ function advance(state, l) {
 export function complete(state) {
   if (!state.active) return null;
   const lesson = currentLesson(state);
-  const review = lesson.step < state.level;
+  const review = lesson.step < state.level && !state.added.includes(lesson.step);
   state.log.unshift({
     step: lesson.step,
     seconds: lesson.minutes * 60,

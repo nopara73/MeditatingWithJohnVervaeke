@@ -10,7 +10,9 @@ As in [John’s first guided sit](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=
 
 ## Learning the practice
 
-The course has 48 numbered sessions. Each pair teaches one skill. The second session uses the same exercise and duration with fewer prompts. Session 1 introduces the movement of the belly. Session 2 gives you a longer stretch of quiet to follow that movement. Session 3 adds a way to notice distractions.
+The first three sessions take two minutes each. Stay with the rise and fall of your belly each time. Session 1 guides you through the exercise. Session 2 leaves more space between prompts. In session 3 you get one breathing cue after settling in, then over a minute of quiet until the closing instruction.
+
+Session 4 introduces a way to notice distractions. From there, each new skill gets a guided session and a second session of the same length with fewer prompts. There are 49 sessions in all.
 
 The home screen shows your most recent finish, the session to start and the one coming next. Time and progress are saved together when the timer ends. **Done** closes the summary. You can close the tab at the bell and pick up at the next session.
 
@@ -18,10 +20,10 @@ Open **Progress** to see your course position and history. **Repeat** lets you p
 
 | Sessions | Time per sit | What you learn |
 | --- | --- | --- |
-| 1–16 | 2–9 min | Return to the breath, label distractions, find your balance, release tension, widen attention and stay curious. These become [one familiar opening](https://www.youtube.com/watch?v=SkQW3e0SOu8&t=2190s). |
-| 17–26 | 10–12 min | After [settling in](https://www.youtube.com/watch?v=fNkRhj0nqpM&t=162s), extend goodwill from yourself to people you know, strangers and a wider circle. |
-| 27–38 | 12–14 min | Stay with a question. [Explore sensations, emotions and thoughts](https://www.youtube.com/watch?v=A_3p0cMsSn0&t=230s). Bring the practice into a conversation. |
-| 39–48 | 15–18 min | Notice [intervals between thoughts](https://www.youtube.com/watch?v=oszQ5QL11W8&t=578s), give observation and care a full sit each, then practise switching between them. |
+| 1–17 | 2–9 min | Return to the breath, label distractions, find your balance, release tension, widen attention and stay curious. These become [one familiar opening](https://www.youtube.com/watch?v=SkQW3e0SOu8&t=2190s). |
+| 18–27 | 10–12 min | After [settling in](https://www.youtube.com/watch?v=fNkRhj0nqpM&t=162s), extend goodwill from yourself to people you know, strangers and a wider circle. |
+| 28–39 | 12–14 min | Stay with a question. [Explore sensations, emotions and thoughts](https://www.youtube.com/watch?v=A_3p0cMsSn0&t=230s). Bring the practice into a conversation. |
+| 40–49 | 15–18 min | Notice [intervals between thoughts](https://www.youtube.com/watch?v=oszQ5QL11W8&t=578s), give observation and care a full sit each, then practise switching between them. |
 
 ## Daily practice
 
@@ -57,7 +59,7 @@ python -m http.server 8080 --bind 127.0.0.1 --directory dist
 
 Open [localhost](http://localhost:8080/) for offline support or [127.0.0.1](http://127.0.0.1:8080/) during development without a service worker.
 
-The unit suite checks cue order, resting positions, complete movements, eye position, narration timing, migration and every combination of daily settings. The browser suite runs the built site in a fresh context on a temporary loopback server. It advances the session clock to exercise all 48 sessions and the daily rotation, including overnight returns and upgrades from earlier saved progress.
+The unit suite checks cue order, resting positions, complete movements, eye position, narration timing, migration and every combination of daily settings. The browser suite runs the built site in a fresh context on a temporary loopback server. It advances the session clock to exercise all 49 sessions and the daily rotation, including overnight returns and upgrades from earlier saved progress.
 
 ```sh
 npm install --no-save playwright@1.60.0

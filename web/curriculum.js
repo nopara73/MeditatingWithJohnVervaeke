@@ -1,7 +1,7 @@
 import { cues } from './cues.js';
 
 // Cue times are in seconds from the start of the sit. The second pass drops
-// only the prompts marked extra. Both versions preserve the same landmarks.
+// only the prompts marked extra. The first skill also has a quiet third sit.
 const extra = 'learn';
 export const root = [
   [14, 'settle'],
@@ -20,6 +20,15 @@ const lessons = [
     key: 'breath',
     practiceTitle: 'Follow the rise and fall',
     practiceAim: 'Feel your belly expand and settle between prompts.',
+    quietPass: {
+      title: 'Stay with your breath',
+      practiceAim: 'Feel your belly rise and fall for over a minute without another prompt.',
+      focusAt: 28,
+      sequence: [
+        [14, 'settle'],
+        [28, 'breathA'],
+      ],
+    },
     title: 'Feel your belly move',
     minutes: 2,
     source: [1, 923],

@@ -269,7 +269,16 @@ const prior = [
 ];
 
 export const validPrevious = (step) => Number.isInteger(step) && step >= 0 && step <= 40;
+// Version 3 had two sessions per skill. Version 4 inserts one independent
+// breath session before the first distraction exercise.
+export const quietStep = 2;
+export function fromPairStep(step) {
+  return Number.isInteger(step) && step >= quietStep ? step + 1 : step;
+}
 export function mappedStep(step) {
+  return fromPairStep(pairedStep(step));
+}
+export function pairedStep(step) {
   if (!validPrevious(step)) return 0;
   if (step === 40) return course.length * 2;
   const [key] = prior[Math.floor(step / 2)];

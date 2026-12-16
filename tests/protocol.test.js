@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { statSync, readdirSync, readFileSync } from 'node:fs';
 import {
   course,
+  sessions,
   steps,
   describe,
   makePlan,
@@ -23,6 +24,7 @@ import { MediaSound } from '../web/media.js';
 import { home, notes, about, feedback, progress } from '../web/screens.js';
 import {
   migrate,
+  migratePairs,
   currentLesson,
   restore,
   complete,
@@ -125,9 +127,10 @@ test('Each lesson builds on prior skills at its own pace', () => {
   for (const l of course) {
     assert.match(l.source, /^https:\/\/www.youtube.com\/watch\?v=[\w-]{11}&t=\d+s$/);
     assert.ok(l.aim && l.practiceTitle && l.practiceAim && l.hint && l.why);
-    const learn = makePlan(2 * l.index),
-      practice = makePlan(2 * l.index + 1);
-    assert.equal(describe(2 * l.index).aim, describe(2 * l.index + 1).aim);
+    const first = sessions.find((s) => s.key === l.key).step;
+    const learn = makePlan(first),
+      practice = makePlan(first + 1);
+    assert.equal(describe(first).aim, describe(first + 1).aim);
     assert.deepEqual(learn.sections, practice.sections);
     assert.equal(learn.sections.at(-1).title, l.title);
     assert.ok(learn.track.length > practice.track.length, l.key);
@@ -150,6 +153,38 @@ test('Each lesson builds on prior skills at its own pace', () => {
     JSON.stringify([course, cues]),
     /awakening|spiritual|vipassana|metta\b|mantra|chakra|prayer|buddha/i,
   );
+});
+
+test('Three two-minute sits fade the guidance before introducing the first new skill', () => {
+  const opening = [0, 1, 2].map((step) => makePlan(step));
+  assert.deepEqual(
+    opening.map((p) => p.track.length),
+    [7, 5, 4],
+  );
+  for (const [step, p] of opening.entries()) {
+    assert.equal(describe(step).key, 'breath');
+    checkTrack(p, 2);
+    ordered(p, ['arrive', 'settle', 'breathA', 'leave']);
+    assert.ok(!keys(p).includes('nameA'));
+  }
+  const quiet = opening[2];
+  assert.deepEqual(
+    quiet.track.map((c) => [c.at, c.key]),
+    [
+      [0, 'arrive'],
+      [14, 'settle'],
+      [28, 'breathA'],
+      [110, 'leave'],
+    ],
+  );
+  assert.ok(quiet.track[3].at - quiet.track[2].at - lengths.breathA > 70);
+  assert.equal(quiet.sections.at(-1).start, 28);
+  assert.equal(instructionAt(quiet, 87).key, 'breathA');
+  assert.equal(instructionAt(quiet, 109.9).key, 'breathA');
+  assert.equal(instructionAt(quiet, 110).key, 'leave');
+  assert.equal(describe(3).key, 'name');
+  assert.equal(describe(3).minutes, 3);
+  assert.ok(keys(makePlan(3)).includes('nameA'));
 });
 
 test('Every timed sit establishes hand position, eyes, breathing and a clear return', () => {
@@ -409,7 +444,7 @@ test('A finished session advances once at the bell, even if the page closes befo
     assert.ok(start.includes('Start session ' + (step + 1)));
     if (l.light) {
       assert.ok(start.includes('Same exercise as session ' + step + '.'));
-      assert.ok(start.includes('Fewer prompts'));
+      assert.ok(start.includes(step === 2 ? 'Even fewer prompts' : 'Fewer prompts'));
       assert.ok(start.includes(l.practiceAim));
     }
     titles.add(l.title);
@@ -424,7 +459,7 @@ test('A finished session advances once at the bell, even if the page closes befo
     assert.equal(state.log.length, step + 1);
     assert.equal(titleFor(state.log[0]), l.title);
     const screen = feedback(state, receipt);
-    assert.ok(screen.includes(step + 1 + ' of 48 complete'));
+    assert.ok(screen.includes(step + 1 + ' of 49 complete'));
     assert.ok(screen.includes(currentLesson(state).title));
     assert.ok(!/data-act="(?:again|longer|support)"/.test(screen));
     state = restore(JSON.parse(JSON.stringify(state)));
@@ -434,7 +469,7 @@ test('A finished session advances once at the bell, even if the page closes befo
   }
   assert.equal(titles.size, steps);
   assert.deepEqual(totals(state.log), {
-    minutes: course.reduce((s, l) => s + 2 * l.minutes, 0),
+    minutes: course.reduce((s, l) => s + 2 * l.minutes, 0) + 2,
     sessions: steps,
   });
   assert.equal(startStep(state.level), steps);
@@ -446,8 +481,8 @@ test('Yesterday is the previous calendar day, not a rolling 24 hours', () => {
   const state = restore({ level: 1, log: [last] });
   const h = () => home(state, currentLesson(state), now);
   assert.match(h(), /Session 1 complete[\s\S]*Yesterday[\s\S]*Feel your belly move · 2 min/);
-  assert.match(h(), /Session 2 of 48[\s\S]*Follow the rise and fall[\s\S]*Same exercise as session 1/);
-  assert.match(h(), /Coming up · Session 3[\s\S]*Name the thought · 3 min/);
+  assert.match(h(), /Session 2 of 49[\s\S]*Follow the rise and fall[\s\S]*Same exercise as session 1/);
+  assert.match(h(), /Coming up · Session 3[\s\S]*Stay with your breath · 2 min/);
   assert.doesNotMatch(h(), /data-act="(?:audio|notes|routine)"|Learn|Willow/);
   last.date = now;
   assert.match(h(), /Today/);
@@ -455,8 +490,8 @@ test('Yesterday is the previous calendar day, not a rolling 24 hours', () => {
   assert.match(h(), /Dec 20, 2025/);
   clearHistory(state);
   assert.doesNotMatch(h(), /Yesterday|Today|previous-stop/);
-  assert.match(h(), /Session 2 of 48/);
-  assert.match(progress(state, currentLesson(state)), /1 of 48 complete/);
+  assert.match(h(), /Session 2 of 49/);
+  assert.match(progress(state, currentLesson(state)), /1 of 49 complete/);
 });
 
 test('Older finished sessions resume at the next position without another log entry', () => {
@@ -464,8 +499,8 @@ test('Older finished sessions resume at the next position without another log en
     [0, 0],
     [0, 2],
     [1, 1],
-    [47, 47],
-    [48, 48],
+    [steps - 1, steps - 1],
+    [steps, steps],
   ]) {
     const item = { step, date: 10000, seconds: describe(step).minutes * 60 };
     const upgraded = restore({ level, pending: step, log: [item], prefs: { voice: 'cedar' } });
@@ -477,6 +512,79 @@ test('Older finished sessions resume at the next position without another log en
   }
   assert.equal(restore({ pending: 0, level: 0, log: [] }).level, 0);
   assert.equal(restore({ level: 1, log: [{ date: 100, seconds: 120, step: 0 }] }).level, 1);
+});
+
+test('A two-session save opens the quiet sit once, including from the old completion screen', () => {
+  const log = [
+    { step: 1, date: 2, seconds: 120 },
+    { step: 0, date: 1, seconds: 120 },
+  ];
+  for (const old of [
+    { level: 2 },
+    { level: 1, pending: 1 },
+    { level: 2, active: { step: 2, minutes: 3, elapsed: 180 } },
+  ]) {
+    const s = migratePairs({ ...old, log, prefs: { voice: 'cedar' } });
+    assert.equal(s.level, 2);
+    assert.equal(s.prefs.voice, 'cedar');
+    assert.deepEqual(s.added, []);
+    assert.deepEqual(s.log, log);
+    assert.match(
+      home(s, currentLesson(s)),
+      /Session 3 of 49[\s\S]*Even fewer prompts[\s\S]*Same exercise as session 2/,
+    );
+    s.active = { step: 2, minutes: 2, elapsed: 87 };
+    assert.equal(instructionAt(planFor(currentLesson(restore(s))), 87).key, 'breathA');
+    const receipt = complete(s);
+    assert.equal(s.log.length, 3);
+    assert.equal(restore(s).level, 3);
+    assert.equal(currentLesson(s).key, 'name');
+    assert.match(feedback(s, receipt), /Session 4 · New skill/);
+  }
+});
+
+test('Existing practices keep their place, timing, history and daily rotation when the quiet sit is inserted', () => {
+  for (let step = 2; step <= 48; step++) {
+    const l = describe(step + 1);
+    const s = migratePairs({
+      level: step,
+      active: { step, minutes: l.minutes, elapsed: 38 },
+      routine: { count: 7 },
+      log: [
+        { step: step - 1, seconds: 120, date: 2 },
+        { step: null, seconds: 42, date: 1 },
+      ],
+    });
+    assert.equal(s.level, step + 1);
+    assert.equal(currentLesson(s).title, l.title);
+    assert.deepEqual(s.active, { step: step + 1, minutes: l.minutes, elapsed: 38 });
+    assert.equal(s.routine.count, 7);
+    assert.deepEqual(s.added, [2]);
+    assert.equal(s.log[0].step, step === 2 ? 1 : step);
+    assert.equal(s.log[1].step, null);
+    assert.deepEqual(restore(s), s);
+    assert.match(progress(s, currentLesson(s)), new RegExp(step + ' of 49 complete'));
+  }
+  const s = migratePairs({ level: 3, log: [{ step: 2, seconds: 180, date: 1 }] });
+  assert.equal(titleFor(s.log[0]), 'Name the thought');
+  assert.equal(s.level, 4);
+  assert.match(home(s, currentLesson(s, 2)), /Start session 3/);
+  s.active = { step: 2, minutes: 2, elapsed: 40 };
+  const receipt = complete(s);
+  assert.equal(receipt.review, false);
+  assert.equal(s.level, 4);
+  assert.deepEqual(s.added, []);
+  assert.match(feedback(s, receipt), /Session 3 complete/);
+  assert.deepEqual(migratePairs({ level: 18, added: [14, 15] }).added, [2, 15, 16]);
+  const finished = migratePairs({
+    level: 48,
+    pending: 48,
+    routine: { count: 4 },
+    log: [{ step: 48, seconds: 900, date: 1, day: 4 }],
+  });
+  assert.equal(finished.routine.count, 5);
+  assert.equal(finished.log[0].step, steps);
+  assert.equal(currentLesson(finished).day, 5);
 });
 
 test('Only a full daily practice advances the rotation, exactly once', () => {
@@ -579,11 +687,11 @@ test('Saved sessions keep the old timing while new sessions use the expanded cou
   assert.equal(currentLesson(upgraded).minutes, 15);
   assert.equal(titleFor(upgraded.log[0]), 'Hold both in view');
   assert.equal(upgraded.prefs.voice, 'cedar');
-  assert.deepEqual(upgraded.added, [14, 15, 28, 29, 30, 31, 42, 43, 44, 45]);
-  upgraded.active = { step: 14, minutes: 9, elapsed: 0 };
+  assert.deepEqual(upgraded.added, [2, 15, 16, 29, 30, 31, 32, 43, 44, 45, 46]);
+  upgraded.active = { step: 15, minutes: 9, elapsed: 0 };
   complete(upgraded);
-  assert.ok(!upgraded.added.includes(14) && upgraded.added.includes(15));
-  assert.match(progress(upgraded, currentLesson(upgraded)), /39 of 48 complete/);
+  assert.ok(!upgraded.added.includes(15) && upgraded.added.includes(16));
+  assert.match(progress(upgraded, currentLesson(upgraded)), /39 of 49 complete/);
 });
 
 test('Invalid stored sessions cannot skip or break a lesson', () => {

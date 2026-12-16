@@ -7,7 +7,17 @@ export const defaults = { voice: 'willow', guide: 'voice', bells: true, clock: t
 export const voiceNames = { willow: 'Willow', cedar: 'Cedar' };
 export const modes = { voice: 'Voice', bells: 'Bells only', silent: 'Silent' };
 export const fmt = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-export const steps = course.length * 2;
+// Number the sessions in teaching order. A skill can have an extra quiet
+// sit without changing which exercise the next session teaches.
+export const sessions = course
+  .flatMap(({ quietPass, ...lesson }) => {
+    const practice = { ...lesson, light: true, title: lesson.practiceTitle, guidance: 'Fewer prompts' };
+    const passes = [{ ...lesson, light: false }, practice];
+    if (quietPass) passes.push({ ...practice, ...quietPass, guidance: 'Even fewer prompts' });
+    return passes;
+  })
+  .map((lesson, step) => ({ ...lesson, step }));
+export const steps = sessions.length;
 export const clamp = (n, lo, hi) => Math.max(lo, Math.min(n, hi));
 export function settings(s) {
   const option = (k, values) => (values.includes(s?.[k]) ? s[k] : defaults[k]);
@@ -22,9 +32,7 @@ export function settings(s) {
 export function describe(step, routine) {
   if (step === steps) return { ...dailyLesson(routine), step, stage: 'Daily practice' };
   if (!Number.isInteger(step) || step < 0 || step >= steps) throw new RangeError('No such lesson');
-  const l = course[Math.floor(step / 2)],
-    light = step % 2 === 1;
-  return { ...l, step, light, title: light ? l.practiceTitle : l.title };
+  return { ...sessions[step] };
 }
 
 export function makePlan(step, routine) {
