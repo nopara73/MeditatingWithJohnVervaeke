@@ -1,4 +1,5 @@
 import { settings, steps, clamp, describe, startStep, sessions } from './protocol.js';
+import { classicEnd, classicLesson } from './classic.js';
 import { routineSettings, cycle } from './routine.js';
 import {
   fromPairStep,
@@ -9,15 +10,26 @@ import {
   validPrevious,
 } from './previous.js';
 
-export const key = 'mw-jv:course:4';
+export const key = 'mw-jv:course:5';
+const classicKey = 'mw-jv:course:4';
 const pairedCourse = 'mw-jv:course:3';
 const oldCourse = 'mw-jv:course:2';
 const oldTimer = 'mw-jv:v1:';
 const validTime = (n) => Number.isSafeInteger(n) && n > 0 && n <= 8640000000000000;
 const validStep = (n) => Number.isInteger(n) && n >= 0 && n <= steps;
 
+const isClassic = (n) => Number.isInteger(n) && n >= 3 && n <= classicEnd;
 export function currentLesson(state, review = null) {
   const step = state.active?.step ?? startStep(state.level, review);
+  if (isClassic(state.active?.classic)) {
+    const classic = state.active.classic;
+    const l = classicLesson(classic, state.routine);
+    const resume =
+      validPrevious(state.previous) && mappedStep(state.previous) === classic
+        ? previousLesson(state.previous, l)
+        : l;
+    return { ...resume, classic, step };
+  }
   const lesson = describe(step, state.routine);
   return validPrevious(state.previous) && mappedStep(state.previous) === step
     ? previousLesson(state.previous, lesson)
@@ -79,8 +91,12 @@ export function restore(data) {
     active.elapsed < active.minutes * 60
   ) {
     state.active = { step: active.step, minutes: active.minutes, elapsed: active.elapsed };
+    if (isClassic(active.classic)) state.active.classic = active.classic;
   }
-  if (validPrevious(data?.previous) && mappedStep(data.previous) === state.active?.step)
+  if (
+    validPrevious(data?.previous) &&
+    mappedStep(data.previous) === (state.active?.classic ?? state.active?.step)
+  )
     state.previous = data.previous;
   if (state.active) {
     const minutes = currentLesson(state).minutes;
@@ -90,12 +106,55 @@ export function restore(data) {
   return state;
 }
 
-// Map saved session identities before interpreting the progress cursor. A
-// learner ready for the old session 3 gets the quiet sit first. Anyone who
-// already started the next skill keeps their place and can open it later.
+// The first three sessions are unchanged. Preserve their credit, the old
+// history, and any in-flight recording. Never award a newly taught skill
+// for an unrelated sit in the same numbered slot. Daily access stays open.
+export function migrateClassic(data) {
+  const routine = routineSettings(data?.routine);
+  const log = Array.isArray(data?.log)
+    ? data.log.filter(
+        (x) =>
+          x &&
+          (x.step === null || (validStep(x.step) && x.step <= classicEnd)) &&
+          validTime(x.date) &&
+          Number.isInteger(x.seconds) &&
+          x.seconds > 0 &&
+          x.seconds <= 86400,
+      )
+    : [];
+  let oldLevel = Number.isInteger(data?.level) ? clamp(data.level, 0, classicEnd) : 0;
+  const pending = validStep(data?.pending) && data.pending <= oldLevel;
+  if (pending && log[0]?.step === data.pending && oldLevel === data.pending) {
+    if (oldLevel < classicEnd) oldLevel++;
+    else {
+      if (!routine.short && data.previous !== 40) routine.count++;
+      routine.short = false;
+    }
+  }
+  const enteredDaily = oldLevel === classicEnd;
+  const missingQuiet = Array.isArray(data?.added) && data.added.includes(quietStep);
+  const level = enteredDaily ? steps : Math.min(oldLevel, missingQuiet ? quietStep : 3);
+  const map = (step) => (step === classicEnd ? steps : step < 3 ? step : null);
+  const a = data?.active;
+  const active =
+    !pending && validStep(a?.step) && a.step <= oldLevel
+      ? { ...a, step: map(a.step) ?? level, ...(isClassic(a.step) ? { classic: a.step } : {}) }
+      : null;
+  return restore({
+    level,
+    routine,
+    active,
+    prefs: data?.prefs,
+    previous: data?.previous,
+    log: log.map((x) => (isClassic(x.step) ? { ...x, classic: x.step, step: map(x.step) } : x)),
+    added: enteredDaily
+      ? sessions.filter((l) => l.step >= (missingQuiet ? 2 : 3)).map((l) => l.step)
+      : [],
+  });
+}
 export function migratePairs(data) {
   const added = Array.isArray(data?.added) ? data.added.map(fromPairStep) : [];
-  const state = restore({
+  return migrateClassic({
     ...data,
     level: fromPairStep(data?.level),
     pending: fromPairStep(data?.pending),
@@ -103,13 +162,8 @@ export function migratePairs(data) {
     log: Array.isArray(data?.log)
       ? data.log.map((item) => item && { ...item, step: fromPairStep(item.step) })
       : [],
-    added: [...added, quietStep],
+    added: data?.level >= quietStep ? [...added, quietStep] : added,
   });
-  if (state.level === quietStep + 1 && state.active?.step !== state.level) {
-    state.level = quietStep;
-    state.added = state.added.filter((step) => step !== quietStep);
-  }
-  return state;
 }
 
 export function migrate(old) {
@@ -135,6 +189,8 @@ export function readState() {
   try {
     const data = localStorage.getItem(key);
     if (data) return restore(JSON.parse(data));
+    const classic = localStorage.getItem(classicKey);
+    if (classic) return migrateClassic(JSON.parse(classic));
     const pairs = localStorage.getItem(pairedCourse);
     if (pairs) return migratePairs(JSON.parse(pairs));
     const last = localStorage.getItem(oldCourse);
@@ -161,6 +217,7 @@ export function clearHistory(state) {
   state.log = [];
   try {
     localStorage.removeItem(oldTimer + 'history');
+    localStorage.removeItem(classicKey);
     localStorage.removeItem(pairedCourse);
     localStorage.removeItem(oldCourse);
   } catch {}
@@ -170,6 +227,7 @@ export function clearHistory(state) {
 // time practised without advancing the current session. A short sit leaves
 // the next full daily practice in place.
 function advance(state, l) {
+  if (l.classic != null && !l.daily) return;
   state.added = state.added.filter((step) => step !== l.step);
   if (l.step !== state.level) return;
   if (l.daily) {
@@ -185,7 +243,8 @@ export function complete(state) {
   const lesson = currentLesson(state);
   const review = lesson.step < state.level && !state.added.includes(lesson.step);
   state.log.unshift({
-    step: lesson.step,
+    step: lesson.classic != null && !lesson.daily ? null : lesson.step,
+    ...(lesson.classic != null ? { classic: lesson.classic } : {}),
     seconds: lesson.minutes * 60,
     date: Date.now(),
     ...(review ? { review } : {}),
@@ -204,6 +263,12 @@ export function totals(log) {
   return { minutes: Math.round(log.reduce((s, l) => s + l.seconds, 0) / 60), sessions: log.length };
 }
 export function titleFor(item) {
+  if (isClassic(item.classic)) {
+    const l = classicLesson(item.classic);
+    if (validPrevious(item.previous) && mappedStep(item.previous) === item.classic)
+      return previousLesson(item.previous, l).title;
+    if (!l.daily) return l.title;
+  }
   if (item.step === null) return 'Earlier practice';
   if (validPrevious(item.previous) && mappedStep(item.previous) === item.step)
     return previousLesson(item.previous, describe(item.step)).title;

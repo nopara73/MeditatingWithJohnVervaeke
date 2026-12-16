@@ -1,6 +1,6 @@
 // A saved session in the previous release must resume at the same cue, even
 // where a lesson now runs longer. These schedules are only used on migration.
-import { course } from './curriculum.js';
+import { classicEnd, oldSkillIndex, oldSkillTitle } from './classic.js';
 
 const prior = [
   [
@@ -280,9 +280,9 @@ export function mappedStep(step) {
 }
 export function pairedStep(step) {
   if (!validPrevious(step)) return 0;
-  if (step === 40) return course.length * 2;
+  if (step === 40) return classicEnd - 1;
   const [key] = prior[Math.floor(step / 2)];
-  return 2 * course.findIndex((l) => l.key === (key === 'together' ? 'switch' : key)) + (step % 2);
+  return 2 * oldSkillIndex(key === 'together' ? 'switch' : key) + (step % 2);
 }
 export function previousLesson(step, current) {
   const [key, minutes, sequence] = prior[Math.floor(step / 2)];
@@ -291,7 +291,7 @@ export function previousLesson(step, current) {
       ? 'Daily practice'
       : key === 'together'
         ? 'Hold both in view'
-        : course[current.index].title;
+        : oldSkillTitle(current.index);
   return {
     ...current,
     key,

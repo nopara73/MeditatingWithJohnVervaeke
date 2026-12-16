@@ -40,6 +40,51 @@ export function makePlan(step, routine) {
 }
 
 const headings = {
+  align: 'Find a supported seat',
+  hips: 'Find the middle',
+  sides: 'Balance from side to side',
+  nod: 'Balance your head',
+  tilt: 'Let your head settle',
+  sink: 'Release extra tension',
+  memorize: 'Remember the feeling',
+  centerAgain: 'Find your balance',
+  centerFeel: 'Feel your support',
+  wholeRecall: 'Remember your balance',
+  rootMethod: 'Soften and release',
+  pauseRoot: 'Pause along the way',
+  rootEyes: 'Trace the front',
+  backSkull: 'Trace the back',
+  coreHead: 'Trace the middle',
+  joinRoot: 'Connect all three paths',
+  rootRecall: 'Feel the support',
+  rootShort: 'Feel the support',
+  frontMap: 'Trace the front',
+  backMap: 'Trace the back',
+  coreMap: 'Trace the middle',
+  paths: 'Trace the three paths',
+  ownOpen: 'Find balance and trace the paths',
+  wholeFlow: 'Widen your attention',
+  ownFlow: 'Widen your attention',
+  ownWatch: 'Follow your breathing',
+  countAnchor: 'Count whole breaths',
+  freeFocus: 'Leave the count behind',
+  freeReturn: 'Return to the breath',
+  arise: 'Wait for a distraction',
+  curiosity: 'Explore what comes up',
+  senseA: 'Notice the pressure',
+  moodA: 'Notice a feeling',
+  selfLens: 'Notice your role',
+  roleFriend: 'Notice both roles',
+  openWish: 'Let the words fade',
+  wider: 'Include everyone',
+  spaceWarm: 'Return to the breath',
+  reviewLife: 'Recall the last time',
+  reflection: 'Take this into the day',
+  followReturn: 'Return to the room',
+  returnRoom: 'Return to the room',
+  gapLook: 'Notice the pause',
+  switchB: 'Change direction',
+  switchSlow: 'Switch without words',
   centre: 'Find your balance',
   breathA: 'Feel your belly move',
   scanA: 'Scan down three lines',
@@ -77,6 +122,8 @@ const screenText = {
   settle:
     'Keep your eyes open. Breathe naturally. Rest your gaze on the words and follow each new instruction.',
   leave: 'Look up from the screen and slowly look around the room. Take a moment before getting up.',
+  toneBegin:
+    'Keep your eyes open. Sing a short low ohm on an easy breath out. Breathe normally afterwards.',
   readStart: 'Read the three lines on screen aloud, taking your time.',
   walkStart:
     'Stand beside your chair. Keep your eyes open. Look at the path while walking. Read only when stopped beside the chair.',
@@ -102,6 +149,44 @@ const positions = {
   arrive: 'chair',
 };
 const movements = new Set([
+  'hips',
+  'sides',
+  'nod',
+  'tilt',
+  'centerAgain',
+  'standRound',
+  'standEase',
+  'standRise',
+  'standLow',
+  'standHeart',
+  'standSilk',
+  'standSilkBack',
+  'standSoft',
+  'sitCircle',
+  'sitHeart',
+  'sitFace',
+  'sitRibs',
+  'walkHeel',
+  'walkLeft',
+  'walkRock',
+  'walkHip',
+  'walkHipLeft',
+  'walkLink',
+  'walkArc',
+  'walkArcBack',
+  'walkBrush',
+  'walkBrushBack',
+  'walkTogether',
+  'walkStep',
+  'walkMove',
+  'walkTurn',
+  'walkFlow',
+  'walkBreath',
+  'walkLanes',
+  'walkDraw',
+  'walkTime',
+  'walkNatural',
+  'walkRoot',
   'centre',
   'seatB',
   'seatC',
@@ -112,6 +197,10 @@ const movements = new Set([
   'standFlow',
   'sitOpen',
 ]);
+// Read a walking cue only at the chair. Look at the path throughout the trip.
+for (const key of ['walkLanes', 'walkDraw', 'walkTime', 'walkNatural', 'walkRoot', 'walkTogether']) {
+  screenText[key] = cues[key] + ' Read the next cue at the chair.';
+}
 export function restAt(plan, t) {
   const last = plan.track.findLast((c) => c.at <= t && positions[c.key]);
   const position = positions[last?.key] ?? 'chair';
@@ -137,6 +226,10 @@ export function planFor(lesson, prefs = defaults) {
   const sections = lessonSections(lesson, track);
   const sitStart = track.find((c) => c.key === 'settle').at;
   const sitEnd = lesson.reading?.start ?? total - 10;
+  const reading = lesson.reading && {
+    ...lesson.reading,
+    change: track.find((c) => ['readNext', 'proseCatch'].includes(c.key))?.at,
+  };
   return {
     total,
     track,
@@ -144,7 +237,7 @@ export function planFor(lesson, prefs = defaults) {
     spoken,
     sitStart,
     sitEnd,
-    reading: lesson.reading,
+    reading,
     phases: [{ start: 0 }],
   };
 }
@@ -164,6 +257,14 @@ export function instructionAt(plan, t) {
   const title =
     {
       arrive: 'Settle into the chair',
+      readCatch: 'Notice one word',
+      readBody: 'Feel your response',
+      readLive: 'Try the perspective',
+      readChange: 'What changes?',
+      proseCatch: 'Read the second passage',
+      proseLive: 'Imagine the next encounter',
+      readTogether: 'Bring the passages together',
+      readChoose: 'Choose one action',
       settle: 'Settle in',
       welcome: 'Relax your shoulders',
       sitDown: 'Take a seat',

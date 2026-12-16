@@ -53,8 +53,10 @@ async function main() {
     });
     await page.addInitScript(() => {
       let shift = 0;
-      const now = performance.now.bind(performance);
-      Object.defineProperty(performance, 'now', { value: () => now() + shift });
+      // Keep the session clock deterministic even when browsers decode a large
+      // voice pack in the background. Rendering and audio still run in real time.
+      const startTime = performance.now();
+      Object.defineProperty(performance, 'now', { value: () => startTime + shift });
       window.advance = (ms) => {
         shift += ms;
       };
@@ -85,13 +87,16 @@ async function main() {
       await modal(name);
     };
     const text = (s) => page.locator(s).first().innerText();
-    const state = () => page.evaluate(() => JSON.parse(localStorage.getItem('mw-jv:course:4')));
+    const state = () => page.evaluate(() => JSON.parse(localStorage.getItem('mw-jv:course:5')));
     const advance = async (seconds) => {
       await page.evaluate((s) => window.advance(s * 1000), seconds);
       await page.waitForTimeout(300);
     };
     const finish = async () => {
-      await advance((await state()).active.minutes * 60 + 1);
+      await page.evaluate(
+        (minutes) => window.advance((minutes * 60 + 1) * 1000),
+        (await state()).active.minutes,
+      );
       await find('ready').waitFor();
     };
     const noOverflow = async () =>
@@ -112,7 +117,7 @@ async function main() {
     );
     assert.match(await text('.setup'), /eyes open.*close and reopen/i);
     assert.equal(await page.locator('#minutes,[data-act="more"],[data-act="less"]').count(), 0);
-    assert.match(await text('.eyeline'), /Session 1 of 49/i);
+    assert.match(await text('.eyeline'), /Session 1 of 183/i);
     assert.doesNotMatch(
       await text('#app'),
       /Name the thought|Count complete breaths|Vipassana|Awakening/i,
@@ -272,7 +277,7 @@ async function main() {
     assert.equal(await text('h1'), 'Session 1 complete');
     assert.equal((await state()).level, 1);
     assert.equal((await state()).log.length, 1);
-    assert.match(await text('.meter'), /1 of 49 complete/);
+    assert.match(await text('.meter'), /1 of 183 complete/);
     assert.match(await text('.upcoming'), /Session 2.*Fewer prompts/);
     assert.equal(await page.locator('.feedback button').count(), 1);
     // Closing the tab at the bell needs no extra confirmation.
@@ -282,7 +287,7 @@ async function main() {
       /Session 1 complete[\s\S]*Today.*Feel your belly move.*2 min/,
     );
     assert.equal(await text('h1'), 'Follow the rise and fall');
-    assert.match(await text('.eyeline'), /Session 2 of 49.*fewer prompts/is);
+    assert.match(await text('.eyeline'), /Session 2 of 183.*fewer prompts/is);
     assert.match(await text('.aim'), /Same exercise as session 1/);
     assert.match(await find('start').innerText(), /Start session 2[\s\S]*2 min/);
     assert.match(await text('.next-stop'), /Session 3[\s\S]*Stay with your breath.*2 min/);
@@ -291,22 +296,22 @@ async function main() {
     await click('back');
     await click('progress');
     assert.equal(await page.locator('dialog .entry').count(), 2);
-    assert.match(await text('dialog .meter'), /1 of 49 complete/);
+    assert.match(await text('dialog .meter'), /1 of 183 complete/);
     await modal('review:0');
     assert.match(await text('.eyeline'), /Repeat/i);
     assert.equal((await state()).level, 1);
     await click('current');
     await click('start');
-    assert.match(await text('#lesson-label'), /Session 2 of 49/i);
+    assert.match(await text('#lesson-label'), /Session 2 of 183/i);
     await finish();
     assert.equal(await text('h1'), 'Session 2 complete');
     assert.equal((await state()).level, 2);
     assert.match(await text('.upcoming'), /Session 3.*Even fewer prompts/i);
     await click('ready');
-    assert.match(await text('.eyeline'), /Session 3 of 49.*Even fewer prompts/is);
+    assert.match(await text('.eyeline'), /Session 3 of 183.*Even fewer prompts/is);
     assert.equal(await text('h1'), 'Stay with your breath');
     assert.match(await text('.aim'), /Same exercise as session 2.*over a minute/);
-    assert.match(await text('.next-stop'), /Session 4[\s\S]*Name the thought.*3 min/);
+    assert.match(await text('.next-stop'), /Session 4[\s\S]*Find your balance.*3 min/);
     await click('inspect');
     assert.match(await text('#position'), /1 of 4/);
     for (const [time, instruction] of [
@@ -330,7 +335,7 @@ async function main() {
     assert.equal(await text('h1'), 'Stay with your breath');
     assert.equal((await state()).level, 2);
     await click('progress');
-    assert.match(await text('dialog .meter'), /2 of 49 complete/);
+    assert.match(await text('dialog .meter'), /2 of 183 complete/);
     await modal('history');
     assert.equal(await page.locator('dialog .entry').count(), 3);
     assert.match(await text('dialog .entry'), /Session 1 repeat/);
@@ -364,23 +369,30 @@ async function main() {
     assert.equal((await state()).level, 2);
     await page.reload();
     // Walk every remaining lesson in order. No direct progress writes.
-    const times = [
-      2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 12, 13, 13, 14, 14, 15, 15, 15, 15, 18,
-    ];
-    const durations = [2, ...times.flatMap((t) => [t, t])];
+    const { sessions } = await import('../web/protocol.js');
+    const durations = sessions.map((l) => l.minutes);
+    assert.equal(durations.length, 183);
     for (let step = 2; step < durations.length; step++) {
       const minutes = durations[step];
       assert.equal(await text('#amount'), String(minutes));
-      assert.ok((await text('.eyeline')).toLowerCase().includes('session ' + (step + 1) + ' of 49'));
-      assert.match(
-        await text('.eyeline'),
-        step === 2 ? /Even fewer prompts/i : step % 2 ? /New skill/i : /Fewer prompts/i,
-      );
-      if (step === 3) assert.equal(await text('h1'), 'Name the thought');
+      assert.ok((await text('.eyeline')).toLowerCase().includes('session ' + (step + 1) + ' of 183'));
+      assert.match(await text('.eyeline'), new RegExp(sessions[step].guidance ?? 'New skill', 'i'));
+      assert.equal(await text('h1'), sessions[step].title);
+      if (step === 3) assert.equal(await text('h1'), 'Find your balance');
+      if (step % 40 === 0) console.log(engine, 'reached session', step + 1);
+      if (step === 181) assert.equal(await text('#amount'), '33');
       if (step > 2) assert.ok((await text('.previous-stop')).includes('Session ' + step + ' complete'));
       await noOverflow();
       await click('start');
       assert.equal((await state()).active.minutes, minutes);
+      if (step === 17 || step === 23 || step === 181) {
+        await click('next');
+        await page.keyboard.press('End');
+        if (step === 181) assert.match(await text('#passage'), /old question stay open/);
+        else assert.match(await text('#cue'), /look up from the screen/i);
+        await click('back');
+        assert.equal(await find('pause').getAttribute('aria-label'), 'Pause');
+      }
       if (step === 2) {
         assert.match(await text('#lesson-label'), /Even fewer prompts/i);
         await advance(30);
@@ -402,13 +414,13 @@ async function main() {
       await click('ready');
       assert.equal((await state()).level, step + 1);
     }
-    assert.equal((await state()).level, 49);
+    assert.equal((await state()).level, 183);
     assert.equal(await text('h1'), 'Watch thoughts pass');
     assert.equal(await text('#amount'), '15');
     await click('progress');
-    assert.equal(await page.locator('dialog .entry').count(), 50);
-    await modal('review:47');
-    assert.equal(await text('h1'), 'Change direction');
+    assert.equal(await page.locator('dialog .entry').count(), 184);
+    await modal('review:120');
+    assert.equal(await text('h1'), 'Change direction with the breath');
     await click('current');
     // A one-off short sit leaves the rotation and settings alone.
     await setting('routine');
@@ -445,7 +457,7 @@ async function main() {
     await page.keyboard.press('End');
     assert.match(await text('#passage'), /loudest/);
     assert.ok(Math.abs((await find('next').boundingBox()).y - controls.y) < 6);
-    for (let i = 0; i < 6; i++) await click('previous');
+    for (let i = 0; i < 10; i++) await click('previous');
     assert.match(await text('#passage'), /sparrow/);
     assert.doesNotMatch(await text('#cue'), /open your eyes/i);
     await click('previous');
@@ -473,20 +485,23 @@ async function main() {
     assert.equal(await text('#phase'), 'Rest between movements');
     assert.match(await text('#cue'), /palms down, on your thighs/);
     await advance(144);
-    assert.equal(await text('#phase'), 'Two notes');
-    await advance(120);
     assert.equal(await text('#phase'), 'Settle into the chair');
     assert.match(await text('#cue'), /both hands, palms down, on your thighs/i);
     await advance(14);
     assert.match(await text('#cue'), /eyes open/);
+    await advance(282);
+    assert.equal(await text('#phase'), 'Two notes');
+    assert.match(await text('#cue'), /eyes open/);
+    await advance(135);
+    assert.match(await text('#cue'), /follow your breathing on your own/i);
     await click('end');
     await modal('save');
     await page.reload();
     await click('start');
-    await advance(1200);
+    await advance(894);
     assert.equal(await text('#phase'), 'Reflective reading');
     assert.match(await text('#passage'), /sparrow/);
-    await advance(110);
+    await advance(130);
     assert.match(await text('#passage'), /loudest/);
     await finish();
     assert.equal((await state()).log[0].seconds, 2280);
@@ -531,7 +546,7 @@ async function main() {
     console.log(engine, 'passed all lessons, optional routine, pause, reading, short sit and rotation');
     // A returning learner's saved session retains the v2 schedule and cues.
     await page.evaluate(() => {
-      localStorage.removeItem('mw-jv:course:4');
+      localStorage.removeItem('mw-jv:course:5');
       localStorage.setItem(
         'mw-jv:course:2',
         JSON.stringify({
@@ -547,7 +562,7 @@ async function main() {
     assert.match(await text('#cue'), /notice if you still sense the pause/);
     await finish();
     await click('ready');
-    assert.equal((await state()).level, 49);
+    assert.equal((await state()).level, 183);
     assert.equal((await state()).routine.count, 0);
     assert.equal(await text('h1'), 'Watch thoughts pass');
     await click('progress');
@@ -584,16 +599,17 @@ async function main() {
       await page.waitForFunction(() => !!navigator.serviceWorker?.controller, undefined, {
         timeout: 120000,
       });
-      await page.waitForFunction(
-        async () => {
+      const recordings = 1 + 2 * Object.keys((await import('../web/cues.js')).cues).length;
+      const cached = () =>
+        page.evaluate(async () => {
           const scope = (await navigator.serviceWorker.ready).scope;
           const keys = (await caches.keys()).filter((k) => k.startsWith('mw-jv:' + scope));
           const saved = await Promise.all(keys.map(async (k) => (await caches.open(k)).keys()));
-          return saved.flat().filter((r) => r.url.endsWith('.mp3')).length === 281;
-        },
-        undefined,
-        { timeout: 120000, polling: 750 },
-      );
+          return saved.flat().filter((r) => r.url.endsWith('.mp3')).length;
+        });
+      const deadline = Date.now() + 300000;
+      while ((await cached()) !== recordings && Date.now() < deadline) await page.waitForTimeout(1000);
+      assert.equal(await cached(), recordings);
       await page.context().setOffline(true);
       await page.goto(url + 'start.html');
       assert.equal(await text('h1'), 'Watch thoughts pass');
@@ -607,7 +623,7 @@ async function main() {
       await click('start');
       await page.waitForFunction(() => window.clips.length > 0);
       await finish();
-      assert.equal((await state()).level, 49);
+      assert.equal((await state()).level, 183);
       assert.equal(
         await page.evaluate(() =>
           document.querySelector('#notice')?.textContent.includes('unavailable'),
@@ -671,7 +687,7 @@ async function main() {
     await returning.evaluate(() => window.dispatchEvent(new Event('focus')));
     assert.equal(await returning.locator('.previous-stop time').innerText(), 'Yesterday');
     assert.equal(await returning.locator('h1').innerText(), 'Stay with your breath');
-    const nextDay = await returning.evaluate(() => JSON.parse(localStorage.getItem('mw-jv:course:4')));
+    const nextDay = await returning.evaluate(() => JSON.parse(localStorage.getItem('mw-jv:course:5')));
     assert.equal(nextDay.level, 2);
     assert.equal(nextDay.prefs.voice, 'cedar');
     assert.equal(nextDay.log.length, 2);
@@ -680,7 +696,7 @@ async function main() {
     for (const active of [null, { step: 2, minutes: 3, elapsed: 75 }]) {
       await returning.evaluate(
         ({ active, log }) => {
-          localStorage.removeItem('mw-jv:course:4');
+          localStorage.removeItem('mw-jv:course:5');
           localStorage.setItem('mw-jv:course:3', JSON.stringify({ level: 2, log, active }));
         },
         { active, log: nextDay.log },
@@ -696,14 +712,37 @@ async function main() {
         active ? /Resume[\s\S]*1:45 left/ : /Start session 3[\s\S]*2 min/,
       );
       await returning.locator('[data-act=progress]').first().click();
-      assert.match(await returning.locator('dialog .meter').innerText(), /2 of 49 complete/);
+      assert.match(await returning.locator('dialog .meter').innerText(), /2 of 183 complete/);
       if (active)
         assert.match(
-          await returning.locator('dialog .entry').nth(1).innerText(),
-          /Session 3 · 2 min · New/,
+          await returning.locator('dialog .entry').first().innerText(),
+          /Stay with your breath/,
         );
       await returning.keyboard.press('Escape');
     }
+    // The last live release already included the quiet third sit.
+    await returning.evaluate(() => {
+      localStorage.removeItem('mw-jv:course:5');
+      localStorage.setItem(
+        'mw-jv:course:4',
+        JSON.stringify({
+          level: 3,
+          log: [2, 1, 0].map((step) => ({ step, date: Date.now(), seconds: 120 })),
+          prefs: { voice: 'cedar' },
+        }),
+      );
+    });
+    await returning.reload();
+    assert.equal(await returning.locator('h1').innerText(), 'Find your balance');
+    assert.match(await returning.locator('.previous-stop').innerText(), /Session 3 complete/);
+    await returning.locator('[data-act=start]').click();
+    await returning.locator('[data-act=pause]').click();
+    const checkpoint = await returning.evaluate(() =>
+      JSON.parse(localStorage.getItem('mw-jv:course:5')),
+    );
+    assert.equal(checkpoint.log.length, 3);
+    assert.equal(checkpoint.active.step, 3);
+    assert.equal(checkpoint.prefs.voice, 'cedar');
     await returning.close();
     console.log('Previous release and overnight return passed');
     if (!external && engine === 'chromium') {
@@ -734,7 +773,7 @@ async function main() {
       await offline.locator('[data-act="next"]').click();
       assert.match(await offline.locator('#cue').innerText(), /eyes open/i);
       assert.equal(await offline.locator('[data-act="replay"]').isVisible(), false);
-      const saved = await offline.evaluate(() => JSON.parse(localStorage.getItem('mw-jv:course:4')));
+      const saved = await offline.evaluate(() => JSON.parse(localStorage.getItem('mw-jv:course:5')));
       assert.equal(saved.prefs.guide, 'voice');
       assert.equal(saved.level, 0);
       await offline.close();

@@ -1,22 +1,24 @@
 import { cues } from './cues.js';
-import { source, root } from './curriculum.js';
+import { source } from './curriculum.js';
+import { additions, readings, exercises } from './exercises.js';
+export { additions };
 
-// These are short, optional versions of the later exercises. Their time is
-// additional to the sit. A change of posture always gets its own transition.
-export const additions = [
-  {
-    id: 'walk',
-    title: 'Slow walking',
-    minutes: 5,
-    intro:
-      'Clear space for three small steps beside your chair. Keep your eyes on the path. Walk out, stop, turn with small steps and walk back. Stop by your chair before reading the screen.',
-    demos: [
-      [82, 86, 'First steps'],
-      [84, 128, 'Turning'],
-      [85, 88, 'Footwork'],
-      [91, 83, 'Adding the arms'],
-    ],
-    cues: [
+// Preserve old in-flight daily timings, even if movement and reading were enabled.
+const extra = 'learn';
+const root = [
+  [14, 'settle'],
+  [30, 'centre'],
+  [47, 'welcome', extra],
+  [64, 'scanA'],
+  [84, 'scanB'],
+  [111, 'scanC'],
+  [135, 'release', extra],
+  [158, 'ground'],
+];
+const classicAdditions = additions.map((a, i) => ({
+  ...a,
+  cues: [
+    [
       [0, 'walkStart'],
       [26, 'walkWeight'],
       [56, 'walkStep'],
@@ -26,19 +28,7 @@ export const additions = [
       [225, 'walkFlow'],
       [273, 'walkStop'],
     ],
-  },
-  {
-    id: 'stand',
-    title: 'Standing movement',
-    minutes: 4,
-    intro:
-      'Stand beside the chair with your eyes open. Each time you lift your hands, lower them to your sides in the same movement. Rest between movements. Let your arms swing loosely as you turn.',
-    demos: [
-      [55, 166, 'Standing posture'],
-      [55, 430, 'Opening and closing'],
-      [55, 790, 'Turning from the hips'],
-    ],
-    cues: [
+    [
       [0, 'standStart'],
       [26, 'standBall'],
       [53, 'standOpen'],
@@ -49,18 +39,7 @@ export const additions = [
       [192, 'standEnd'],
       [209, 'standClose'],
     ],
-  },
-  {
-    id: 'seated',
-    title: 'Seated movement',
-    minutes: 3,
-    intro:
-      'Sit back with eyes open. At each movement cue, lift your hands just above your thighs, move them apart and together, then rest them on your thighs.',
-    demos: [
-      [65, 356, 'Hand movements'],
-      [65, 761, 'Full demonstration'],
-    ],
-    cues: [
+    [
       [0, 'sitMove'],
       [24, 'sitOpen'],
       [48, 'sitOpen'],
@@ -68,33 +47,14 @@ export const additions = [
       [103, 'sitStill'],
       [143, 'sitSink'],
     ],
-  },
-  {
-    id: 'voice',
-    title: 'Two notes',
-    minutes: 2,
-    intro:
-      'Sit with your eyes open. Sing one short, low “Om” and wait. At the cue, sing “One” a little higher. When asked to alternate, leave one quiet breath between sounds.',
-    demos: [[74, 352, 'Hear John chant']],
-    cues: [
+    [
       [0, 'toneStart'],
       [22, 'toneLow'],
       [49, 'toneHigh'],
       [74, 'tonePair'],
       [105, 'toneEnd'],
     ],
-  },
-  {
-    id: 'read',
-    title: 'Reflective reading',
-    minutes: 4,
-    intro:
-      'Read the three lines on the screen aloud. At the next passage, listen for the word you stress most in its last sentence.',
-    demos: [
-      [45, 1036, 'How to read this way'],
-      [45, 1923, 'A second reading'],
-    ],
-    cues: [
+    [
       [0, 'readStart'],
       [36, 'readFeel'],
       [75, 'readAgain'],
@@ -103,41 +63,8 @@ export const additions = [
       [195, 'readAct'],
       [230, 'readEnd'],
     ],
-  },
-];
-
-// Each reading starts with three lines of verse, followed by one prose passage.
-const readings = [
-  [
-    'The kettle falls silent.\nA sparrow on the sill\nwas singing all along.',
-    'When the loudest thing in the room stops, what else can you hear?',
-  ],
-  [
-    'Two bowls on the table.\nI turn the chipped edge\ntowards my own chair.',
-    'A small kindness can pass between two people without either of them finding words for it.',
-  ],
-  [
-    'A stone in the shallows.\nI can see the water\nby the way it moves around it.',
-    'Sometimes the first thing I notice about a habit is the little effort it takes to go against it.',
-  ],
-  [
-    'Halfway down the stairs\nthe smell of toast\nbrings me back to the house.',
-    'What brings you back to the place where you are, in the middle of a busy day?',
-  ],
-  [
-    'The bus pulls away.\nIn every lit window\na different evening begins.',
-    'Someone I know only by sight is the person somebody else has been waiting for all day.',
-  ],
-  [
-    'In the dark window\na face and a streetlight\ncome into focus by turns.',
-    'How much of the room can you still see while you look closely at a single thing?',
-  ],
-  [
-    'The path through the grass\nends at a bench\nfacing the long way home.',
-    'If you let an old question stay open for another day, what might you notice on the way?',
-  ],
-];
-
+  ][i],
+}));
 export const durations = [15, 20, 25, 30];
 export function routineSettings(raw) {
   return {
@@ -294,7 +221,7 @@ export const cycle = [
   },
 ];
 
-export function dailyLesson(raw) {
+function savedDaily(raw) {
   const r = routineSettings(raw);
   const day = r.count % cycle.length;
   const item = cycle[day];
@@ -313,7 +240,7 @@ export function dailyLesson(raw) {
       sequence: [...settle.filter(([at]) => at < 220), [222, 'alert'], [260, 'bridge']],
       sections: [{ start: 0, title: 'A short return' }],
     };
-  const enabled = additions.filter((a) => r.additions.includes(a.id));
+  const enabled = classicAdditions.filter((a) => r.additions.includes(a.id));
   const sections = [],
     sequence = [];
   let offset = 0;
@@ -385,5 +312,98 @@ export function dailyLesson(raw) {
         }
       : {}),
     reading: reading ? { start: offset - reading.minutes * 60, pair: readings[day] } : null,
+  };
+}
+const opening = [
+  [14, 'settle'],
+  [30, 'centerAgain'],
+  [50, 'centerFeel', true],
+  [70, 'frontMap'],
+  [109, 'backMap'],
+  [148, 'coreMap'],
+  [187, 'joinRoot'],
+  [214, 'wholeFlow'],
+  [251, 'freshDetail'],
+  [305, 'ownWatch', true],
+];
+const dailyPrompts = {
+  selfRole: 'selfLens',
+  closeC: 'roleFriend',
+  roles: 'roleOther',
+  askB: 'askThank',
+  askC: 'askImage',
+  witness: 'thoughtTone',
+  allow: 'gapFeel',
+};
+export function dailyLesson(raw, saved = false) {
+  if (saved) return savedDaily(raw);
+  const r = routineSettings(raw),
+    day = r.count % cycle.length;
+  const item = cycle[day];
+  if (r.short)
+    return {
+      ...savedDaily(r),
+      sequence: [
+        [14, 'settle'],
+        [30, 'centerAgain'],
+        [57, 'wholeRecall'],
+        [85, 'quickRoot'],
+        [120, 'rootTouch'],
+        [153, 'wholeFlow'],
+        [194, 'freshDetail'],
+        [229, 'ownWatch'],
+        [260, 'bridge'],
+      ],
+    };
+  const overlap = item.key === 'combine' && r.overlap;
+  const focus = overlap
+    ? [
+        ...item.cues.filter(([at]) => at < 660),
+        [700, 'togetherA'],
+        [756, 'togetherB', true],
+        [809, 'togetherC'],
+      ]
+    : item.cues;
+  const stamp = (t) => t + Math.round((Math.max(0, t - 330) / 530) * (r.minutes - 15) * 60);
+  const sequence = opening.filter(([, , reminder]) => !reminder || !r.sparse);
+  for (const [t, k, reminder] of focus) {
+    if (reminder && r.sparse && k !== 'everyoneC') continue;
+    const key = k === 'everyoneC' && item.key === 'combine' ? 'wider' : (dailyPrompts[k] ?? k);
+    sequence.push([stamp(t), key]);
+  }
+  const reading = r.additions.includes('read');
+  sequence.push([r.minutes * 60 - 40, reading ? 'steady' : item.end]);
+  const sections = [
+    { start: 30, title: 'Find your balance' },
+    { start: 70, title: 'Trace the three paths' },
+    { start: 214, title: 'Widen attention' },
+    { start: 305, title: 'Follow your breath' },
+    { start: stamp(focus[0][0]), title: item.key === 'combine' ? 'Widen your concern' : item.title },
+  ];
+  if (item.key === 'combine') {
+    sections.push(
+      { start: stamp(470), title: 'Count new thoughts' },
+      { start: stamp(516), title: 'Notice the pause' },
+      { start: stamp(563), title: 'Change direction' },
+    );
+    if (overlap) sections.push({ start: stamp(700), title: 'Hold both in view' });
+  }
+  return {
+    ...item,
+    hint: reading ? cues.readChoose : cues[item.end],
+    daily: true,
+    day,
+    overlap,
+    source: source(item.source),
+    sparse: r.sparse,
+    ...(overlap
+      ? {
+          title: 'Hold both in view',
+          source: source([36, 881]),
+          aim: 'Keep the wish for everyone in the background as you breathe out and notice the pause.',
+          why: 'Notice how much of the wish stays with you. If it fades, begin again with the next breath in.',
+        }
+      : {}),
+    ...exercises({ minutes: r.minutes, sections, sequence }, r.additions, {}, day),
   };
 }

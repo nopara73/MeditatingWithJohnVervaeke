@@ -128,7 +128,7 @@ function displayCue(plan, index, animate = false) {
   $('.playing').classList.toggle('reading', reading);
   $('#passage').hidden = !reading;
   if (reading) {
-    const second = at >= plan.track.find((c) => c.key === 'readNext').at;
+    const second = at >= plan.reading.change;
     $('#passage').textContent = plan.reading.pair[second ? 1 : 0];
   }
   $('#cue').textContent = resting ? restAt(plan, at) : instruction.text;

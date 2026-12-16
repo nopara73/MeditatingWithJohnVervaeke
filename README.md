@@ -12,18 +12,43 @@ As in [John’s first guided sit](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=
 
 The first three sessions take two minutes each. Stay with the rise and fall of your belly each time. Session 1 guides you through the exercise. Session 2 leaves more space between prompts. In session 3 you get one breathing cue after settling in, then over a minute of quiet until the closing instruction.
 
-Session 4 introduces a way to notice distractions. From there, each new skill gets a guided session and a second session of the same length with fewer prompts. There are 49 sessions in all.
+**Session 4 starts with balance.** The course has 89 exercises in 183 sessions. Every exercise has a guided pass and a quieter pass of the same length. Five sequences get a third, more independent pass. There’s no deadline. Repeat a session whenever the next step feels too early.
 
 The home screen shows your most recent finish, the session to start and the one coming next. Time and progress are saved together when the timer ends. **Done** closes the summary. You can close the tab at the bell and pick up at the next session.
 
 Open **Progress** to see your course position and history. **Repeat** lets you practise a past session and adds time to your history without moving you ahead. **Review instructions** lets you read or hear each prompt without starting the timer. Settings holds the voice controls, session guide and links to the teaching.
 
-| Sessions | Time per sit | What you learn |
+## What each part teaches
+
+The links go to the relevant instruction in John’s series. Each session has its own link in the session guide. The sequence and timings here are our teaching decisions.
+
+| Sessions | Minutes | What changes |
 | --- | --- | --- |
-| 1–17 | 2–9 min | Return to the breath, label distractions, find your balance, release tension, widen attention and stay curious. These become [one familiar opening](https://www.youtube.com/watch?v=SkQW3e0SOu8&t=2190s). |
-| 18–27 | 10–12 min | After [settling in](https://www.youtube.com/watch?v=fNkRhj0nqpM&t=162s), extend goodwill from yourself to people you know, strangers and a wider circle. |
-| 28–39 | 12–14 min | Stay with a question. [Explore sensations, emotions and thoughts](https://www.youtube.com/watch?v=A_3p0cMsSn0&t=230s). Bring the practice into a conversation. |
-| 40–49 | 15–18 min | Notice [intervals between thoughts](https://www.youtube.com/watch?v=oszQ5QL11W8&t=578s), give observation and care a full sit each, then practise switching between them. |
+| 1–3 | 2 | Follow the belly as [one breath comes and goes](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=923s). |
+| 4–9 | 3–4 | [Centre](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=645s) by reducing the forward and sideways shifts of your torso, then your head. Settle and remember the feeling. |
+| 10–13 | 4 | [Name an interruption](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=991s), let its story go and come back. Treat the moment of noticing as a successful repetition. |
+| 14–27 | 4–8 | [Root](https://www.youtube.com/watch?v=qsE_XxfFQ0w&t=1457s) by learning how to attend to one point. Then follow the front, back and middle paths separately. Pause at four places on each, connect the paths below the chair and repeat from memory. |
+| 28–33 | 9–10 | [Flow](https://www.youtube.com/watch?v=quJgxBZoNfc&t=869s) from a small area below the navel to the whole torso. Keep the belly in the foreground. |
+| 34–44 | 10–12 | [Focus](https://www.youtube.com/watch?v=SkQW3e0SOu8&t=631s) through curiosity. Count only the breaths you follow, recover after losing track and drop the numbers. Link the four skills in one opening. |
+| 45–62 | 12–15 | [Goodwill](https://www.youtube.com/watch?v=IXWB60QaAVA&t=1275s) starts with yourself. Include a friend, a passerby, someone from a small disagreement and then everyone. Examine the roles you put each other in. |
+| 63–68 | 13 | [Ask “Who am I?”](https://www.youtube.com/watch?v=TIXdtrSk5RQ&t=756s) Acknowledge an answer and ask through it. |
+| 69–91 | 13–15 | [Investigate an interruption](https://www.youtube.com/watch?v=A_3p0cMsSn0&t=747s). Track change, distinguish parts and notice reactions. Practise with a physical sensation, a feeling, an inner voice and an image. |
+| 92–105 | 15 | [Take a commitment into the day](https://www.youtube.com/watch?v=0SnhiF4fYTY&t=1397s) and review what happened. Rehearse listening, offering help, buying, checking before contact and recognising a wish to escape. |
+| 106–116 | 15–16 | [Count the starts of thoughts](https://www.youtube.com/watch?v=oszQ5QL11W8&t=578s). Drop the count and explore the intervals, including what happens when you cannot find one. |
+| 117–125 | 16–20 | Sustain goodwill and practise observation separately. Move from one to the other once, then [change direction with each breath](https://www.youtube.com/watch?v=O8rZNE0hVyA&t=605s). |
+| 126–133 | 16 | [Reflective reading](https://www.youtube.com/watch?v=j_dUgJCja48&t=1135s) after sitting. Hear the words, notice a response, try a perspective and identify a decision it changes. |
+| 134–145 | 16 | [Standing practice](https://www.youtube.com/watch?v=OWiANJeO_yc&t=166s) covers balance, gentle opening and closing, arcs, turning from the hips and tracing the paths to the feet. |
+| 146–153 | 15 | [Seated movement](https://www.youtube.com/watch?v=H9-OOklMJCY&t=356s) at four heights gives way to imagining expansion and return with the hands resting. |
+| 154–159 | 14 | [Two notes](https://www.youtube.com/watch?v=XEwIXVhK3p4&t=352s) after the opening. Practise a low “Om”, then a higher “One”. Notice the change back to silence. |
+| 160–177 | 17 | [Shift weight and roll through a step](https://www.youtube.com/watch?v=pBn_Sqv5N_g&t=86s), [turn and coordinate the breath](https://www.youtube.com/watch?v=9iptXZW3JD8&t=128s), [keep the sense of support](https://www.youtube.com/watch?v=BMqbW0M6VUw&t=88s) and [add the arms](https://www.youtube.com/watch?v=fE0A5zHzAms&t=195s). |
+| 178–181 | 27, 21 | Rehearse transitions. Start with movement into sitting, then try sound, silence and a reading. |
+| 182–183 | 33 | Put the [routine](https://www.youtube.com/watch?v=pBn_Sqv5N_g&t=1848s) together. Walk for 5 minutes, stand for 4, move seated for 3, sit for 15 with 2 additional minutes of sound inside the sit and read for 4. |
+
+The four opening skills recur throughout. As they become familiar, a short cue stands in for the detailed walk-through. A new movement gets a familiar 12-minute seated practice alongside it. This is why a session can be shorter than the one before it. Goodwill, inquiry and observing thoughts each get focused practice. The daily rotation keeps these distinct.
+
+### Where this adaptation differs
+
+The course uses a supported chair, one attention point at the lower belly and ordinary breathing throughout. It leaves out pulse checks, prolonged arm holds, prescribed breath ratios, doctrinal explanations and ritual commitments. The movement lessons use short, separate movements with a return to rest, and three steps of clear space for walking. The linked demonstrations show John’s longer forms. His five commitments become specific everyday rehearsals. The app uses original short readings. The two vocal sounds are a listening exercise. Overlapping observation and goodwill is an optional experiment in daily practice.
 
 ## Daily practice
 
@@ -31,7 +56,7 @@ The [seven-session rotation](https://www.youtube.com/watch?v=O8rZNE0hVyA&t=1022s
 
 - **Timing.** Start at 15 minutes. When you’re ready, open **Settings → Edit daily routine** for 20, 25 and 30 minutes. The extra time goes to the main exercise. A one-off five-minute session preserves your usual settings and rotation. See [daily duration](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=2214s) and [increasing the challenge](https://www.youtube.com/watch?v=vV0lxsAWp0c&t=1287s).
 - **Changing direction.** As you breathe in, wish everyone well. As you breathe out, notice the pause between thoughts. Keep breathing naturally. If you lose track, follow one full breath at your belly and resume the wish on the next inbreath. Exploring [overlap](https://www.youtube.com/watch?v=O8rZNE0hVyA&t=881s) is optional and off by default.
-- **Optional practices.** Add slow walking, standing movement, seated movement and two sung notes [before the sit](https://www.youtube.com/watch?v=pBn_Sqv5N_g&t=1848s). Add [reflective reading](https://www.youtube.com/watch?v=j_dUgJCja48&t=1036s) afterwards. Each arm movement ends with your hands back at rest. If you pause, the player shows where to rest. If you resume too late to finish a movement, wait for the next cue. When walking, stop by your chair before reading the screen. Open an exercise for John’s full demonstrations. The timer includes each addition, so all five with a 20-minute sit take 38 minutes.
+- **Optional practices.** Add slow walking, standing movement and seated movement before sitting. The two notes come after the opening within the sit. Add [reflective reading](https://www.youtube.com/watch?v=j_dUgJCja48&t=1036s) afterwards. Each arm movement ends with your hands back at rest. If you pause, the player shows where to rest. If you resume too late to finish a movement, wait for the next cue. When walking, stop by your chair before reading the screen. Open an exercise for John’s full demonstrations. The timer includes each addition, so all five with a 20-minute sit take 38 minutes.
 - **Preview.** Use the arrows on the [preview page](https://nopara73.github.io/MeditatingWithJohnVervaeke/daily.html) to explore all seven sessions without recording history or changing your place. Preview changes last until reload.
 
 The lessons, timings, prompts and readings are original adaptations. John describes [flexibility in choosing practices](https://www.youtube.com/watch?v=XEwIXVhK3p4&t=1702s). Willow and Cedar are synthesized narrators created locally with [Kokoro](https://github.com/hexgrad/kokoro). The app contains no recordings of John or copies of his transcripts.
@@ -44,7 +69,7 @@ The lessons, timings, prompts and readings are original adaptations. John descri
 - During practice, Space pauses or resumes when the page or play button has focus. Escape opens the exit options. Replaying a cue pauses the timer until you press play.
 - Save a session and return later. Reloading recovers a paused checkpoint. Time spent away from the app after closing it does not count as practice.
 - Progress and preferences stay in this browser. Clear history removes past entries and keeps your course position. Clearing the site’s data resets the course.
-- Existing users keep history, preferences and their place by skill. A saved session from the previous course keeps its original timing. Progress marks newly added sessions with a plus sign. The older free timer’s duration is ignored.
+- The first three sessions keep their credit from the 49-session course. If you were further along, the rebuilt course starts with balance at session 4. Earlier history and preferences stay with you. An unfinished session keeps its original timing. If you already reached daily practice, it stays unlocked and Progress marks the new sessions with a plus sign.
 - The session loads first. Both voices download for offline playback in the background. The [start link](https://nopara73.github.io/MeditatingWithJohnVervaeke/start.html) checks for the current version online and can open the saved course offline.
 
 ## Development
@@ -59,7 +84,7 @@ python -m http.server 8080 --bind 127.0.0.1 --directory dist
 
 Open [localhost](http://localhost:8080/) for offline support or [127.0.0.1](http://127.0.0.1:8080/) during development without a service worker.
 
-The unit suite checks cue order, resting positions, complete movements, eye position, narration timing, migration and every combination of daily settings. The browser suite runs the built site in a fresh context on a temporary loopback server. It advances the session clock to exercise all 49 sessions and the daily rotation, including overnight returns and upgrades from earlier saved progress.
+The unit suite checks cue order, resting positions, complete movements, eye position, narration timing, migration and every combination of daily settings. The browser suite runs the built site in a fresh context on a temporary loopback server. It advances the session clock to exercise all 183 sessions and the daily rotation, including overnight returns and upgrades from earlier saved progress.
 
 ```sh
 npm install --no-save playwright@1.60.0
