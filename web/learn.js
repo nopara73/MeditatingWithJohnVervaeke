@@ -1,20 +1,12 @@
 import { planFor, instructionAt, cueAt, fmt, steps, setup, restAt, restOnResume } from './protocol.js';
-import {
-  currentLesson,
-  readState,
-  save,
-  complete,
-  respond,
-  key,
-  clearHistory,
-  restore,
-} from './course-state.js';
+import { currentLesson, readState, save, complete, key, clearHistory, restore } from './course-state.js';
 import { routineSettings, additions, durations, cycle } from './routine.js';
 import {
   routinePanel,
   home,
   player,
   feedback,
+  when,
   sheet,
   options,
   progress,
@@ -32,6 +24,7 @@ const app = $('#app'),
 // The shareable preview never writes to the course, even in a second tab.
 const preview = location.pathname.endsWith('/daily.html');
 let state = preview ? { ...restore({ level: steps, prefs: readState().prefs }), preview } : readState(),
+  receipt = null,
   review = null,
   draft = null,
   mode = '',
@@ -81,8 +74,12 @@ function lesson() {
 }
 function render(focus) {
   const l = lesson();
-  app.innerHTML = state.pending !== null ? feedback(state) : session ? player(state, l) : home(state, l);
-  document.title = l.title + ' · Meditating with John Vervaeke';
+  app.innerHTML = receipt ? feedback(state, receipt) : session ? player(state, l) : home(state, l);
+  document.title =
+    (receipt
+      ? $('.feedback h1').textContent
+      : (l.daily ? '' : 'Session ' + (l.step + 1) + ' · ') + l.title) +
+    ' · Meditating with John Vervaeke';
   const heading = app.querySelector('h1');
   heading.tabIndex = -1;
   if (focus) heading.focus({ preventScroll: true });
@@ -278,7 +275,7 @@ function pause() {
   tick(true);
 }
 function start() {
-  if (session || inspection || state.pending !== null) return;
+  if (session || inspection || receipt) return;
   token = false;
   const active = state.active ?? { step: lesson().step, elapsed: 0, minutes: lesson().minutes };
   state.active = active;
@@ -304,7 +301,8 @@ function exit() {
 }
 function finish() {
   audio.complete(playbackPrefs());
-  complete(state);
+  receipt = complete(state);
+  review = null;
   exit();
   persist();
   render(true);
@@ -320,13 +318,6 @@ function leave(discard) {
     state.previous = null;
     persist();
   }
-  render(true);
-}
-function advance(answer) {
-  const prior = state.pending;
-  if (prior === null) return;
-  review = respond(state, answer);
-  persist();
   render(true);
 }
 function show(kind, html, focus) {
@@ -345,7 +336,7 @@ function show(kind, html, focus) {
 }
 function close(continuePlaying = true) {
   if (!dialog.open) return;
-  const changedOptions = mode === 'settings' || mode === 'audio';
+  const changedOptions = mode === 'settings';
   dialog.close();
   dialog.replaceChildren();
   mode = '';
@@ -369,8 +360,8 @@ function close(continuePlaying = true) {
   }
   autoResume = false;
 }
-function showOptions(kind, focus) {
-  show(kind, options(state.prefs, kind === 'audio'), focus);
+function showOptions(focus) {
+  show('settings', options(state.prefs, !state.active && lesson().daily), focus);
 }
 function ask(kind, title, copy, buttons) {
   show(
@@ -416,7 +407,7 @@ function act(action, el) {
   const p = state.prefs;
   switch (a) {
     case 'browse':
-      if (!preview || state.active || state.pending !== null) return;
+      if (!preview || state.active || receipt) return;
       state.routine.count =
         (state.routine.count + (arg === 'next' ? 1 : -1) + cycle.length) % cycle.length;
       state.routine.short = false;
@@ -437,7 +428,7 @@ function act(action, el) {
       start();
       break;
     case 'routine':
-      if (state.active || state.pending !== null || !lesson().daily) return;
+      if (state.active || receipt || !lesson().daily) return;
       draft = routineSettings(state.routine);
       show('routine', routinePanel(draft), 'duration:' + draft.minutes);
       break;
@@ -469,7 +460,7 @@ function act(action, el) {
         ask(
           'busy',
           'Session paused',
-          'Finish or discard your paused session before choosing a different lesson.',
+          'Finish or discard your paused session before choosing another session.',
           [['close', 'Got it']],
         );
         break;
@@ -485,9 +476,8 @@ function act(action, el) {
       show('about', about(lesson()));
       break;
     case 'settings':
-    case 'audio':
       if (inspection) audio.clear();
-      showOptions(a);
+      showOptions();
       break;
     case 'preview':
       audio.preview(p, 'voice');
@@ -498,7 +488,7 @@ function act(action, el) {
       if (a === 'mode') p.guide = arg;
       else p.voice = arg;
       persist();
-      showOptions(mode, action);
+      showOptions(action);
       if (a === 'voice') audio.preview(p, 'voice');
       break;
     case 'toggle':
@@ -554,7 +544,7 @@ function act(action, el) {
         ]);
         break;
       }
-      ask('end', 'End this session?', 'You can pick up from here later. Your lesson stays the same.', [
+      ask('end', 'End this session?', 'Save your place to come back later.', [
         ['close', 'Keep practising'],
         ['save', 'Save for later'],
         ['discard-now', 'Discard session'],
@@ -573,16 +563,14 @@ function act(action, el) {
       leave(false);
       break;
     case 'ready':
-    case 'longer':
-    case 'again':
-    case 'support':
-      advance(a);
+      receipt = null;
+      render(true);
       break;
     case 'clear':
       ask(
         'clear',
         'Clear history?',
-        'This removes past sessions from this browser. You’ll keep your current lesson.',
+        'This removes past sessions from this browser. You’ll keep your place in the course.',
         [
           ['close', 'Cancel'],
           ['erase', 'Clear history'],
@@ -659,7 +647,23 @@ document.addEventListener('fullscreenchange', () => {
     btn.setAttribute('aria-label', btn.title);
   }
 });
+// Switching back to yesterday's tab should show the same next session as
+// opening a fresh tab. Never interrupt a timer, preview or dialog.
+function refreshDay() {
+  if (document.hidden || session || inspection || dialog.open || preview) return;
+  const last = state.log[0];
+  if (!last) return;
+  if (receipt && new Date(last.date).toDateString() !== new Date().toDateString()) {
+    receipt = null;
+    render(false);
+  }
+  const date = $('.previous-stop time');
+  if (date) date.textContent = when(last.date);
+}
+window.addEventListener('pageshow', refreshDay);
+window.addEventListener('focus', refreshDay);
 document.addEventListener('visibilitychange', () => {
+  refreshDay();
   if (session) {
     if (document.hidden) checkpoint();
     else {
@@ -696,6 +700,7 @@ window.addEventListener('storage', (e) => {
   }
   if (dialog.open) close(false);
   state = readState();
+  receipt = null;
   review = null;
   render();
 });

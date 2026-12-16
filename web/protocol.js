@@ -24,7 +24,7 @@ export function describe(step, routine) {
   if (!Number.isInteger(step) || step < 0 || step >= steps) throw new RangeError('No such lesson');
   const l = course[Math.floor(step / 2)],
     light = step % 2 === 1;
-  return { ...l, step, light, stage: light ? 'Practice' : 'Learn' };
+  return { ...l, step, light, title: light ? l.practiceTitle : l.title };
 }
 
 export function makePlan(step, routine) {
@@ -56,7 +56,7 @@ function lessonSections(lesson, track) {
   const sections = [{ start: 0, title: 'Settle into the chair' }];
   for (const { at, key } of track) {
     if (at > lesson.focusAt) break;
-    const title = at === lesson.focusAt ? lesson.title : headings[key];
+    const title = at === lesson.focusAt ? course[lesson.index].title : headings[key];
     if (title && sections.at(-1).title !== title) sections.push({ start: at, title });
   }
   return sections;
@@ -220,9 +220,6 @@ export function setup(plan, t = 0) {
 }
 export function cueAt(plan, t) {
   return plan.track.findLastIndex((c) => c.at <= t);
-}
-export function decide(level, step, decision) {
-  return step === level && step < steps && decision === 'ready' ? level + 1 : level;
 }
 export function startStep(level, review) {
   if (Number.isInteger(review) && review >= 0 && review < level) return review;

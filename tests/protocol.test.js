@@ -13,7 +13,6 @@ import {
   restAt,
   restOnResume,
   defaults,
-  decide,
   startStep,
   settings,
   voiceNames,
@@ -21,13 +20,12 @@ import {
 import { cues } from '../web/cues.js';
 import { SessionSound } from '../web/sound.js';
 import { MediaSound } from '../web/media.js';
-import { home, notes, about } from '../web/screens.js';
+import { home, notes, about, feedback, progress } from '../web/screens.js';
 import {
   migrate,
   currentLesson,
   restore,
   complete,
-  respond,
   readState,
   save,
   totals,
@@ -126,7 +124,7 @@ test('Each lesson builds on prior skills at its own pace', () => {
   ];
   for (const l of course) {
     assert.match(l.source, /^https:\/\/www.youtube.com\/watch\?v=[\w-]{11}&t=\d+s$/);
-    assert.ok(l.aim && l.question && l.hint && l.why);
+    assert.ok(l.aim && l.practiceTitle && l.practiceAim && l.hint && l.why);
     const learn = makePlan(2 * l.index),
       practice = makePlan(2 * l.index + 1);
     assert.equal(describe(2 * l.index).aim, describe(2 * l.index + 1).aim);
@@ -227,7 +225,7 @@ test('Only one technique is taught at each step', () => {
   const ambiguous =
     /\b(?:or|either|perhaps|maybe|choose|pick (?:one|a|your)|whichever|nostrils?|nose|reverse|alternatively|could try|for example|your choice|if you like|whatever works|imagine them)\b/i;
   const check = (l) => {
-    for (const text of [l.title, l.aim, l.why, l.hint, l.question].filter(Boolean))
+    for (const text of [l.title, l.aim, l.why, l.hint, l.practiceAim].filter(Boolean))
       assert.doesNotMatch(text, ambiguous);
     const p = planFor(l);
     const names = keys(p);
@@ -270,7 +268,7 @@ test('The practice has a supported resting position on every screen', () => {
         short: l.short,
         additions: l.enabled?.map((a) => a.id),
       });
-    assert.doesNotMatch([l.aim, l.why, l.hint, l.question].join(' '), strain);
+    assert.doesNotMatch([l.aim, l.why, l.hint, l.practiceAim].join(' '), strain);
     for (const guide of ['voice', 'silent']) {
       state.prefs.guide = guide;
       state.active = null;
@@ -399,43 +397,89 @@ test('Resume plays a complete movement once or lets the learner rest in both aud
   }
 });
 
-test('Readiness is required on every step, including after a reload', () => {
+test('A finished session advances once at the bell, even if the page closes before Done', () => {
   let state = restore();
+  const titles = new Set();
   for (let step = 0; step < steps; step++) {
-    assert.equal(startStep(state.level, steps - 1), step);
-    respond(state, 'ready');
-    assert.equal(state.level, step);
-    state.active = { step, minutes: describe(step).minutes, elapsed: 5 };
+    const l = currentLesson(state);
+    assert.equal(l.step, step);
+    assert.equal(startStep(step, steps - 1), step);
+    const start = home(state, l);
+    assert.ok(start.includes('Session ' + (step + 1) + ' of ' + steps));
+    assert.ok(start.includes('Start session ' + (step + 1)));
+    if (l.light) {
+      assert.ok(start.includes('Same exercise as session ' + step + '.'));
+      assert.ok(start.includes('Fewer prompts'));
+      assert.ok(start.includes(l.practiceAim));
+    }
+    titles.add(l.title);
+    state.active = { step, minutes: l.minutes, elapsed: 5 };
     state = restore(state);
     assert.equal(state.active.elapsed, 5);
-    complete(state);
-    complete(state);
-    state = restore(state);
     assert.equal(state.level, step);
-    assert.equal(state.pending, step);
+    const receipt = complete(state);
+    assert.equal(complete(state), null);
     assert.equal(state.active, null);
-    respond(state, 'again');
-    assert.equal(state.level, step);
-    state.active = { step, minutes: describe(step).minutes, elapsed: 59 };
-    complete(state);
-    respond(state, 'ready');
-    respond(state, 'ready');
+    assert.equal(state.level, step + 1);
+    assert.equal(state.log.length, step + 1);
+    assert.equal(titleFor(state.log[0]), l.title);
+    const screen = feedback(state, receipt);
+    assert.ok(screen.includes(step + 1 + ' of 48 complete'));
+    assert.ok(screen.includes(currentLesson(state).title));
+    assert.ok(!/data-act="(?:again|longer|support)"/.test(screen));
+    state = restore(JSON.parse(JSON.stringify(state)));
     assert.equal(state.level, step + 1);
     assert.equal(startStep(state.level, step), step);
-    assert.equal(decide(state.level, step, 'ready'), step + 1);
-    assert.equal(decide(state.level, step, 'support'), step + 1);
+    assert.ok(home(state, currentLesson(state)).includes('Session ' + (step + 1) + ' complete'));
   }
+  assert.equal(titles.size, steps);
   assert.deepEqual(totals(state.log), {
-    minutes: course.reduce((s, l) => s + 4 * l.minutes, 0),
-    sessions: steps * 2,
+    minutes: course.reduce((s, l) => s + 2 * l.minutes, 0),
+    sessions: steps,
   });
   assert.equal(startStep(state.level), steps);
-  assert.equal(decide(steps, steps - 1, 'ready'), steps);
-  assert.equal(decide(1, 1, 'support'), 1);
-  assert.equal(decide(2, 2, 'support'), 2);
 });
 
-test('The seven sessions repeat only after each full practice is accepted', () => {
+test('Yesterday is the previous calendar day, not a rolling 24 hours', () => {
+  const now = new Date(2026, 0, 1, 0, 1).getTime();
+  const last = { date: new Date(2025, 11, 31, 23, 59).getTime(), seconds: 120, step: 0 };
+  const state = restore({ level: 1, log: [last] });
+  const h = () => home(state, currentLesson(state), now);
+  assert.match(h(), /Session 1 complete[\s\S]*Yesterday[\s\S]*Feel your belly move · 2 min/);
+  assert.match(h(), /Session 2 of 48[\s\S]*Follow the rise and fall[\s\S]*Same exercise as session 1/);
+  assert.match(h(), /Coming up · Session 3[\s\S]*Name the thought · 3 min/);
+  assert.doesNotMatch(h(), /data-act="(?:audio|notes|routine)"|Learn|Willow/);
+  last.date = now;
+  assert.match(h(), /Today/);
+  last.date = new Date(2025, 11, 20).getTime();
+  assert.match(h(), /Dec 20, 2025/);
+  clearHistory(state);
+  assert.doesNotMatch(h(), /Yesterday|Today|previous-stop/);
+  assert.match(h(), /Session 2 of 48/);
+  assert.match(progress(state, currentLesson(state)), /1 of 48 complete/);
+});
+
+test('Older finished sessions resume at the next position without another log entry', () => {
+  for (const [step, level] of [
+    [0, 0],
+    [0, 2],
+    [1, 1],
+    [47, 47],
+    [48, 48],
+  ]) {
+    const item = { step, date: 10000, seconds: describe(step).minutes * 60 };
+    const upgraded = restore({ level, pending: step, log: [item], prefs: { voice: 'cedar' } });
+    assert.equal(upgraded.level, Math.min(steps, level + Number(step === level)));
+    assert.equal(upgraded.routine.count, Number(step === steps));
+    assert.equal(upgraded.prefs.voice, 'cedar');
+    assert.deepEqual(upgraded.log, [item]);
+    assert.deepEqual(restore(upgraded), upgraded);
+  }
+  assert.equal(restore({ pending: 0, level: 0, log: [] }).level, 0);
+  assert.equal(restore({ level: 1, log: [{ date: 100, seconds: 120, step: 0 }] }).level, 1);
+});
+
+test('Only a full daily practice advances the rotation, exactly once', () => {
   let state = restore({ level: steps });
   for (let i = 0; i < steps; i++) {
     assert.equal(startStep(i, steps), i);
@@ -447,16 +491,13 @@ test('The seven sessions repeat only after each full practice is accepted', () =
     assert.equal(l.key, ['observe', 'care', 'combine', 'observe', 'care', 'combine', 'inquire'][i % 7]);
     assert.equal(l.minutes, 15);
     assert.ok(!keys(planFor(l)).includes('togetherA'));
-    for (const answer of ['again', 'ready']) {
-      state.active = { step: steps, minutes: 15, elapsed: 500 };
-      complete(state);
-      state = restore(state);
-      assert.equal(state.routine.count, i);
-      assert.equal(titleFor(state.log[0]), l.title);
-      respond(state, answer);
-      respond(state, answer);
-      assert.equal(state.routine.count, answer === 'again' ? i : i + 1);
-    }
+    state.active = { step: steps, minutes: 15, elapsed: 500 };
+    const receipt = complete(state);
+    assert.equal(complete(state), null);
+    state = restore(state);
+    assert.equal(state.routine.count, i + 1);
+    assert.equal(titleFor(state.log[0]), l.title);
+    assert.ok(feedback(state, receipt).includes(currentLesson(state).title));
   }
   clearHistory(state);
   assert.equal(state.routine.count, 14);
@@ -465,7 +506,6 @@ test('The seven sessions repeat only after each full practice is accepted', () =
   state.active = { step: steps, minutes: 5, elapsed: 72 };
   complete(state);
   assert.equal(titleFor(state.log[0]), 'A short return');
-  respond(state, 'ready');
   assert.equal(currentLesson(state).minutes, 29);
   assert.equal(state.routine.count, 3);
   assert.equal(currentLesson(state).day, 3);
@@ -526,8 +566,7 @@ test('Saved sessions keep the old timing while new sessions use the expanded cou
     complete(s);
     assert.equal(s.log[0].seconds, minutes * 60);
     assert.equal(titleFor(s.log[0]), l.title);
-    assert.equal(currentLesson(restore(s)).title, l.title);
-    respond(s, 'ready');
+    assert.equal(restore(s).level, Math.min(l.step + 1, steps));
     assert.ok(!currentLesson(s).previous);
     assert.equal(s.routine.count, 0);
   }
@@ -540,7 +579,11 @@ test('Saved sessions keep the old timing while new sessions use the expanded cou
   assert.equal(currentLesson(upgraded).minutes, 15);
   assert.equal(titleFor(upgraded.log[0]), 'Hold both in view');
   assert.equal(upgraded.prefs.voice, 'cedar');
-  assert.deepEqual(upgraded.added, ['foundation', 'sense', 'mood', 'observe', 'care']);
+  assert.deepEqual(upgraded.added, [14, 15, 28, 29, 30, 31, 42, 43, 44, 45]);
+  upgraded.active = { step: 14, minutes: 9, elapsed: 0 };
+  complete(upgraded);
+  assert.ok(!upgraded.added.includes(14) && upgraded.added.includes(15));
+  assert.match(progress(upgraded, currentLesson(upgraded)), /39 of 48 complete/);
 });
 
 test('Invalid stored sessions cannot skip or break a lesson', () => {
@@ -553,7 +596,7 @@ test('Invalid stored sessions cannot skip or break a lesson', () => {
   });
   assert.equal(data.level, 0);
   assert.equal(data.active, null);
-  assert.equal(data.pending, null);
+  assert.ok(!('pending' in data));
   assert.equal(data.prefs.voice, 'willow');
   assert.ok(!('minutes' in data.prefs));
   assert.equal(data.prefs.volume, 100);
@@ -600,14 +643,18 @@ test('Legacy practice keeps minutes and voice without bypassing lesson one', (t)
   entries.set(key, '{oops');
   assert.deepEqual(readState(), restore());
 });
-test('More guidance preserves the learner’s place', () => {
-  for (let i = 1; i < steps; i += 2) {
-    const state = restore({ level: i, pending: i });
-    const guided = respond(state, 'support');
-    assert.equal(guided, i - 1);
-    assert.equal(state.level, i);
-    state.pending = guided;
-    respond(state, 'ready');
-    assert.equal(state.level, i);
+test('Repeating a completed session records time and preserves the current one', () => {
+  for (let i = 1; i <= steps; i++) {
+    const state = restore({
+      level: i,
+      active: { step: i - 1, minutes: describe(i - 1).minutes, elapsed: 10 },
+    });
+    const receipt = complete(state);
+    assert.equal(receipt.review, true);
+    assert.equal(state.log[0].review, true);
+    assert.equal(currentLesson(state).step, i);
+    assert.equal(state.routine.count, 0);
+    assert.equal(state.log.length, 1);
+    assert.match(feedback(state, receipt), /Session \d+ repeated/);
   }
 });

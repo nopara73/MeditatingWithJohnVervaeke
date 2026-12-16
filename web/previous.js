@@ -278,7 +278,11 @@ export function mappedStep(step) {
 export function previousLesson(step, current) {
   const [key, minutes, sequence] = prior[Math.floor(step / 2)];
   const title =
-    key === 'daily' ? 'Daily practice' : key === 'together' ? 'Hold both in view' : current.title;
+    key === 'daily'
+      ? 'Daily practice'
+      : key === 'together'
+        ? 'Hold both in view'
+        : course[current.index].title;
   return {
     ...current,
     key,

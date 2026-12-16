@@ -1,4 +1,4 @@
-import { settings, steps, decide, clamp, describe, startStep, course } from './protocol.js';
+import { settings, steps, clamp, describe, startStep, course } from './protocol.js';
 import { routineSettings, cycle } from './routine.js';
 import { mappedStep, previousLesson, validPrevious } from './previous.js';
 
@@ -9,7 +9,7 @@ const validTime = (n) => Number.isSafeInteger(n) && n > 0 && n <= 86400000000000
 const validStep = (n) => Number.isInteger(n) && n >= 0 && n <= steps;
 
 export function currentLesson(state, review = null) {
-  const step = state.active?.step ?? state.pending ?? startStep(state.level, review);
+  const step = state.active?.step ?? startStep(state.level, review);
   const lesson = describe(step, state.routine);
   return validPrevious(state.previous) && mappedStep(state.previous) === step
     ? previousLesson(state.previous, lesson)
@@ -35,15 +35,32 @@ export function restore(data) {
     log,
     prefs: settings(data?.prefs),
     active: null,
-    pending: null,
     routine: routineSettings(data?.routine),
     previous: null,
-    added: course
-      .filter((l) => l.index * 2 < level && Array.isArray(data?.added) && data.added.includes(l.key))
-      .map((l) => l.key),
+    // The older course marked whole skills as new. Track the two sessions
+    // independently so replaying one can never award credit for the other.
+    added: Array.isArray(data?.added)
+      ? course.flatMap((l) =>
+          [l.index * 2, l.index * 2 + 1].filter(
+            (n) => n < level && (data.added.includes(n) || data.added.includes(l.key)),
+          ),
+        )
+      : [],
   };
-  if (validStep(data?.pending) && data.pending <= level) state.pending = data.pending;
-  else if (
+  // Earlier releases logged a finished sit, then waited for confirmation.
+  // Honor that existing entry exactly once, even if the tab closed at the bell.
+  const finished = validStep(data?.pending) && data.pending <= level;
+  if (finished) {
+    if (log[0]?.step === data.pending) {
+      const l = describe(data.pending, state.routine);
+      advance(
+        state,
+        validPrevious(data.previous) && mappedStep(data.previous) === l.step
+          ? previousLesson(data.previous, l)
+          : l,
+      );
+    }
+  } else if (
     active &&
     validStep(active.step) &&
     active.step <= level &&
@@ -56,10 +73,7 @@ export function restore(data) {
   ) {
     state.active = { step: active.step, minutes: active.minutes, elapsed: active.elapsed };
   }
-  if (
-    validPrevious(data?.previous) &&
-    mappedStep(data.previous) === (state.active?.step ?? state.pending)
-  )
+  if (validPrevious(data?.previous) && mappedStep(data.previous) === state.active?.step)
     state.previous = data.previous;
   if (state.active) {
     const minutes = currentLesson(state).minutes;
@@ -120,44 +134,47 @@ export function clearHistory(state) {
   } catch {}
 }
 
-export function complete(state) {
-  const a = state.active;
-  if (!a) return;
-  const l = currentLesson(state);
-  state.log.unshift({
-    step: a.step,
-    seconds: l.minutes * 60,
-    date: Date.now(),
-    ...(l.previous ? { previous: state.previous } : {}),
-    ...(l.daily && !l.previous ? { day: l.day, short: !!l.short, overlap: !!l.overlap } : {}),
-  });
-  state.added = state.added.filter((k) => k !== l.key);
-  state.pending = a.step;
-  state.active = null;
-}
-
-// Keep the finished plan intact through the reflection screen and reloads.
-// Only accepting a full sitting consumes its place in the seven-session cycle.
-export function respond(state, decision) {
-  if (state.pending === null) return null;
-  const l = currentLesson(state);
-  const guided = decision === 'support' && l.step === state.level && l.light ? l.step - 1 : null;
-  if (l.daily && (decision === 'ready' || decision === 'longer')) {
-    if (decision === 'longer' && l.sit === 15 && !l.previous) state.routine.minutes = 20;
+// The timer is the only way a new completion is earned. Reviews count as
+// time practised without advancing the current session. A short sit leaves
+// the next full daily practice in place.
+function advance(state, l) {
+  state.added = state.added.filter((step) => step !== l.step);
+  if (l.step !== state.level) return;
+  if (l.daily) {
     if (!l.short && !l.previous) state.routine.count += 1;
     state.routine.short = false;
+  } else {
+    state.level += 1;
   }
-  state.level = decide(state.level, state.pending, decision);
-  state.pending = null;
-  state.previous = null;
-  return guided;
 }
+
+export function complete(state) {
+  if (!state.active) return null;
+  const lesson = currentLesson(state);
+  const review = lesson.step < state.level;
+  state.log.unshift({
+    step: lesson.step,
+    seconds: lesson.minutes * 60,
+    date: Date.now(),
+    ...(review ? { review } : {}),
+    ...(lesson.previous ? { previous: state.previous } : {}),
+    ...(lesson.daily && !lesson.previous
+      ? { day: lesson.day, short: !!lesson.short, overlap: !!lesson.overlap }
+      : {}),
+  });
+  advance(state, lesson);
+  state.active = null;
+  state.previous = null;
+  return { lesson, review };
+}
+
 export function totals(log) {
   return { minutes: Math.round(log.reduce((s, l) => s + l.seconds, 0) / 60), sessions: log.length };
 }
 export function titleFor(item) {
   if (item.step === null) return 'Earlier practice';
-  if (validPrevious(item.previous)) return previousLesson(item.previous, describe(item.step)).title;
+  if (validPrevious(item.previous) && mappedStep(item.previous) === item.step)
+    return previousLesson(item.previous, describe(item.step)).title;
   if (item.step !== steps) return describe(item.step).title;
   if (item.short) return 'A short return';
   if (item.overlap) return 'Hold both in view';

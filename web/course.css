@@ -126,7 +126,6 @@ nav,
 .row,
 .flat,
 .round,
-.guide,
 .link,
 .eyeline,
 .controls,
@@ -139,12 +138,10 @@ nav {
 }
 .flat,
 .round,
-.primary,
-.guide {
+.primary {
   justify-content: center;
 }
 .flat,
-.guide,
 .link,
 .minor {
   font-size: 14.5px;
@@ -158,8 +155,7 @@ nav {
   border-radius: 25px;
 }
 .flat:hover,
-.bare:hover,
-.guide:hover {
+.bare:hover {
   background: #2223210a;
 }
 .round {
@@ -225,8 +221,6 @@ h1 {
   text-wrap: balance;
   margin: 13px auto 0;
 }
-.instrument,
-.actions,
 .middle,
 .words,
 .playing,
@@ -237,14 +231,8 @@ h1 {
   align-items: center;
   justify-content: center;
 }
-.instrument,
-.actions,
 .middle {
   flex-direction: column;
-}
-.instrument {
-  width: min(96%, 520px);
-  margin: clamp(16px, 2.5vh, 34px) auto 0;
 }
 
 .dial {
@@ -306,11 +294,6 @@ input[type='range'] {
   accent-color: var(--hot);
   cursor: pointer;
 }
-.actions {
-  margin-top: clamp(20px, 3.4vh, 40px);
-  gap: 11px;
-  width: min(100%, 342px);
-}
 .primary {
   border-radius: 50px;
   width: 100%;
@@ -331,16 +314,6 @@ input[type='range'] {
   background: #393c39;
   box-shadow: 0 7px 18px #211f1c1c;
   transform: translateY(-1px);
-}
-.guide,
-.muted {
-  gap: 9px;
-  color: var(--mute);
-  padding-inline: 15px;
-  border-radius: 22px;
-}
-.guide .i-audio-lines {
-  color: var(--accent);
 }
 .clock {
   font-size: calc(var(--dial) * 0.15);
@@ -404,25 +377,9 @@ input[type='range'] {
   transition: transform 0.5s linear;
 }
 .complete-icon {
-  width: 154px;
-  height: 154px;
   color: var(--accent);
   position: relative;
   isolation: isolate;
-  margin-bottom: 30px;
-}
-.feedback h1 {
-  font-size: clamp(32px, 5.5dvh, 54px);
-  max-width: 680px;
-}
-.feedback .actions {
-  margin-top: 42px;
-  gap: 12px;
-}
-.feedback .actions small {
-  font-size: 15px;
-  margin-bottom: 7px;
-  text-wrap: balance;
 }
 .minor {
   color: var(--mute);
@@ -701,13 +658,6 @@ small {
     --head: 76px;
     padding-bottom: 46px;
   }
-  .instrument {
-    margin-top: 18px;
-  }
-  .actions {
-    margin-top: 21px;
-    gap: 8px;
-  }
   .intro p {
     margin-top: 10px;
   }
@@ -724,14 +674,8 @@ small {
   .intro p {
     font-size: 16px;
   }
-  .instrument {
-    margin-top: 10px;
-  }
   .intro h1 {
     font-size: 39px;
-  }
-  .actions {
-    margin-top: 15px;
   }
   .primary {
     min-height: 51px;
@@ -740,14 +684,6 @@ small {
   .pause {
     height: 56px;
     width: 56px;
-  }
-  .feedback .actions {
-    margin-top: 20px;
-  }
-  .complete-icon {
-    margin-bottom: 20px;
-    width: 110px;
-    height: 110px;
   }
 }
 @media (max-width: 760px) {
@@ -816,14 +752,7 @@ small {
   .playing .intro h1 {
     font-size: clamp(30px, 8.5vw, 40px);
   }
-  .instrument {
-    margin-top: 28px;
-    width: 96%;
-  }
 
-  .actions {
-    width: min(90%, 320px);
-  }
   .words p {
     font-size: 17px;
   }
@@ -836,9 +765,6 @@ small {
   }
   .stats b {
     font-size: 21px;
-  }
-  .feedback h1 {
-    font-size: 32px;
   }
 }
 @media (max-width: 360px) {
@@ -864,64 +790,12 @@ small {
     animation: none !important;
   }
 }
-.passes {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0;
-  list-style: none;
-  margin: clamp(6px, 1.6vh, 22px) 0 0;
-  padding: 0;
-  font-size: 15px;
-  font-weight: 550;
-  letter-spacing: -0.02em;
-}
-.passes li {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--mute);
-}
-.passes li + li:before {
-  content: '';
-  height: 1px;
-  width: clamp(40px, 5vw, 72px);
-  background: #d0cbc2;
-  margin: 0 7px 0 16px;
-}
-.passes li span {
-  border-radius: 50%;
-  height: 25px;
-  width: 25px;
-  display: grid;
-  place-items: center;
-  font-size: 13px;
-  font-weight: 620;
-  box-shadow: 0 0 0 1px #cbc6bc inset;
-}
-.passes [aria-current] {
-  color: var(--ink);
-  font-weight: 680;
-}
-.passes [aria-current] span {
-  background: var(--accent);
-  color: white;
-  box-shadow: none;
-}
-.passes .done span {
-  color: var(--accent);
-  box-shadow: 0 0 0 1px #d67d5780 inset;
-}
-.passes .done svg {
-  stroke-width: 2.5px;
-}
 .routine-link {
   min-height: 42px;
   border: 1px solid var(--line);
   background: #fffefa;
   border-radius: 28px;
   padding: 0 17px;
-  margin-top: 7px;
   font-size: 14.5px;
   letter-spacing: -0.015em;
   box-shadow: var(--shadow);
@@ -1081,21 +955,6 @@ dialog:has(.routine-footer) {
   max-width: min(476px, 94vw);
   scroll-padding-bottom: 110px;
 }
-.passes .done + li:before {
-  background: #d67d57;
-}
-.home .actions {
-  margin-top: clamp(24px, 4.1vh, 46px);
-}
-.home .instrument {
-  margin-top: clamp(10px, 2.1vh, 32px);
-}
-.home .intro p {
-  max-width: 580px;
-}
-.home .intro h1 {
-  font-size: clamp(34px, min(6.1dvh, 6.1vw), 64px);
-}
 .sheet details {
   margin: 18px 0 12px;
   border-block: 1px solid var(--line);
@@ -1159,29 +1018,16 @@ dialog:has(.routine-footer) {
   width: fit-content;
 }
 @media (min-width: 1650px) and (min-height: 1000px) {
-  .home .intro p {
-    font-size: 22px;
-    max-width: 630px;
-  }
   .brand {
     font-size: 22px;
   }
-  .flat,
-  .guide,
-  .passes {
+  .flat {
     font-size: 17px;
   }
 }
 @media (max-width: 880px) {
   nav {
     gap: 2px;
-  }
-  .notes span {
-    display: none;
-  }
-  .notes {
-    width: 43px;
-    padding: 0;
   }
 }
 @media (max-width: 600px) {
@@ -1197,8 +1043,7 @@ dialog:has(.routine-footer) {
   .progress span {
     display: none;
   }
-  .progress,
-  .notes {
+  .progress {
     width: 40px;
     min-height: 40px;
     padding: 0;
@@ -1206,89 +1051,21 @@ dialog:has(.routine-footer) {
   header {
     padding-inline: 14px;
   }
-  .home .intro h1 {
-    font-size: clamp(29px, 8.5vw, 37px);
-  }
-  .passes {
-    font-size: 14px;
-  }
-  .home .instrument {
-    margin-top: 24px;
-  }
 }
-@media (max-height: 730px) {
-  .home .actions {
-    margin-top: 19px;
-  }
-  .home .instrument {
-    margin-top: 9px;
-  }
-  .passes {
-    margin-top: 5px;
-  }
-  .passes li span {
-    height: 23px;
-    width: 23px;
-  }
-}
+
 @media (max-height: 630px) and (min-width: 710px) {
   #app {
     --head: 53px;
     --dial: 28dvh;
     padding-bottom: 10px;
   }
-  .home .intro h1 {
-    font-size: 33px;
-  }
-  .home .actions,
-  .home .instrument {
-    margin-top: 10px;
-  }
-  .complete-icon {
-    height: 85px;
-    width: 85px;
-    margin-bottom: 14px;
-  }
 }
-.home .intro .setup,
 .words #orientation {
   font-size: clamp(14px, 1.8dvh, 16px);
   color: var(--mute);
   line-height: 1.4;
   margin-top: 8px;
   letter-spacing: -0.008em;
-}
-.home .intro .setup {
-  font-weight: 520;
-  color: #744733;
-}
-.secondary {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: max-content;
-  max-width: 94vw;
-  gap: 6px;
-}
-.secondary .flat,
-.secondary .guide {
-  padding-inline: 10px;
-  gap: 7px;
-}
-.secondary .inspect {
-  color: var(--mute);
-}
-.secondary .inspect svg {
-  color: var(--accent);
-}
-.secondary:before {
-  content: '';
-  height: 15px;
-  width: 1px;
-  background: var(--line);
-}
-.secondary .guide {
-  order: -1;
 }
 .lesson-prep {
   margin-block: 18px;
@@ -1356,15 +1133,8 @@ dialog:has(.routine-footer) {
 [data-act='clock'][aria-pressed='false'] {
   color: var(--accent);
 }
-@media (max-height: 870px) {
-  .home .actions {
-    margin-top: 2.7vh;
-  }
-}
+
 @media (max-height: 730px) {
-  .home .intro .setup {
-    margin-top: 6px;
-  }
   .playing .words {
     margin-block: 0.6vh 1vh;
   }
@@ -1373,23 +1143,8 @@ dialog:has(.routine-footer) {
   }
 }
 @media (max-width: 550px) {
-  .secondary .flat,
-  .secondary .guide {
-    font-size: 13px;
-    padding-inline: 5px;
-    gap: 5px;
-  }
-  .secondary .inspect svg {
-    display: none;
-  }
   .playing .words {
     min-height: 7.5em;
-  }
-  .home .instrument {
-    margin-top: 13px;
-  }
-  .home .intro .setup {
-    font-size: 14px;
   }
   .stepper .round {
     width: 44px;
@@ -1409,9 +1164,6 @@ dialog:has(.routine-footer) {
   #app {
     padding-bottom: 4vh;
   }
-  .home .actions {
-    margin-top: 3vh;
-  }
 }
 @media (max-width: 550px) {
   .inspecting .player-actions:has([data-act='replay']:not([hidden])) #return {
@@ -1419,5 +1171,400 @@ dialog:has(.routine-footer) {
   }
   #app {
     padding-bottom: 15px;
+  }
+}
+
+/* One course path. The numbered contour identifies the current session.
+   Duration belongs to the start button and to the timer during the sit. */
+#app:has(.home) {
+  padding-bottom: min(8vh, 86px);
+  background: radial-gradient(ellipse at 45% 47%, #fffefa, transparent 75%);
+}
+.home {
+  --dial: clamp(186px, min(31dvh, 23vw), 308px);
+  --gutter: clamp(30px, 4.2vw, 74px);
+  --space: clamp(38px, 7dvh, 88px);
+  --marker: 42px;
+  width: min(92%, calc(var(--dial) + var(--gutter) + clamp(560px, 42vw, 735px)));
+  align-items: stretch;
+  text-align: left;
+  padding-block: 18px;
+  gap: var(--space);
+}
+.stop {
+  display: grid;
+  grid-template-columns: var(--dial) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--gutter);
+  position: relative;
+}
+.node {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  position: relative;
+}
+.node > span {
+  display: grid;
+  place-items: center;
+  width: var(--marker);
+  height: var(--marker);
+  border-radius: 50%;
+  font-weight: 600;
+  font-size: 17px;
+}
+.node::before,
+.node::after {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 2px;
+  background: var(--line);
+}
+.previous-stop .node::after,
+.previous-stop + .present .node::before {
+  content: '';
+  background: linear-gradient(#e99666, #e88349);
+}
+.previous-stop .node::after,
+.present:has(+ .next-stop) .node::after {
+  top: calc(50% + var(--marker) / 2 + 8px);
+  bottom: calc(-1 * var(--space) / 2 - 1px);
+}
+.next-stop .node::before,
+.previous-stop + .present .node::before {
+  content: '';
+  bottom: calc(50% + var(--marker) / 2 + 8px);
+  top: calc(-1 * var(--space) / 2);
+}
+.present:has(+ .next-stop) .node::after {
+  content: '';
+}
+.present .node {
+  --marker: calc(0.89 * var(--dial));
+}
+.previous-stop .node > span {
+  color: white;
+  background: var(--accent);
+}
+.previous-stop .node .icon {
+  stroke-width: 2.5px;
+}
+.next-stop .node > span {
+  color: var(--mute);
+  box-shadow: inset 0 0 0 1.5px #d8d4cb;
+}
+.stop-text {
+  font-size: clamp(15px, 1.78dvh, 18px);
+  letter-spacing: -0.015em;
+  color: var(--mute);
+  text-wrap: pretty;
+}
+.stop-text strong {
+  display: block;
+  font-weight: 650;
+  font-size: 1.08em;
+  letter-spacing: -0.025em;
+  margin-bottom: 2px;
+}
+.previous-stop strong {
+  color: var(--accent);
+}
+.home .intro .eyeline {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+.home h1 {
+  font-size: clamp(40px, min(4.4vw, 6.2dvh), 68px);
+  margin-top: 12px;
+  letter-spacing: -0.056em;
+  line-height: 1.06;
+  font-weight: 560;
+  text-wrap: balance;
+}
+.home .intro p {
+  max-width: 32em;
+  margin: 16px 0 0;
+  padding: 0;
+  font-size: clamp(17px, 2.15dvh, 22px);
+  text-wrap: pretty;
+  line-height: 1.52;
+  color: #494945;
+}
+.home .intro .rest + .aim {
+  margin-top: 7px;
+}
+.home .intro .setup {
+  max-width: 100%;
+  color: var(--mute);
+  margin-top: 8px;
+  font-size: clamp(14px, 1.82dvh, 17px);
+}
+.home .actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px 18px;
+  margin-top: clamp(22px, 3.8dvh, 38px);
+}
+.home .primary {
+  padding: 12px 26px;
+  gap: 10px;
+  width: auto;
+  min-height: clamp(54px, 7.1dvh, 64px);
+  font-size: clamp(16px, 1.95dvh, 18px);
+}
+.duration {
+  border-left: 1px solid #ffffff4d;
+  padding-left: 17px;
+  margin-left: 7px;
+  font-weight: 470;
+  color: #faf8f2;
+  font-size: 0.94em;
+}
+.inspect {
+  color: var(--mute);
+}
+.home .minor {
+  margin-top: 12px;
+}
+.home .browse {
+  margin: -8px 0 12px;
+  justify-content: start;
+}
+.routine-link {
+  margin-top: 15px;
+}
+/* Let the finish screen celebrate the session without asking for a decision. */
+.complete-icon {
+  margin: 0 0 10px;
+  width: clamp(90px, 17dvh, 156px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.complete-icon .icon {
+  width: 35%;
+  height: 35%;
+  stroke-width: 2.2;
+  stroke-dasharray: 25;
+  animation: checkmark 0.55s ease-out;
+}
+@keyframes checkmark {
+  from {
+    stroke-dashoffset: 25;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.feedback h1 {
+  margin: 0;
+  font-size: clamp(31px, 5.6dvh, 56px);
+}
+.feedback p {
+  margin-top: 8px;
+}
+.feedback .primary {
+  width: min(100%, 310px);
+  margin-top: clamp(20px, 4dvh, 40px);
+}
+.meter {
+  width: 100%;
+  margin: 25px 0;
+  font-size: 14px;
+  color: var(--mute);
+}
+.feedback .meter {
+  max-width: 380px;
+  width: 92%;
+  margin: clamp(22px, 4dvh, 40px) 0 0;
+}
+.meter > div:first-child {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.meter strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.track {
+  margin-top: 10px;
+  height: 8px;
+  background: #eae6df;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.track span {
+  display: block;
+  height: 100%;
+  background: var(--hot);
+  border-radius: inherit;
+}
+.feedback .track span {
+  animation: progress 0.55s ease-out;
+  transform-origin: left;
+}
+@keyframes progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.upcoming {
+  margin-top: clamp(25px, 4dvh, 43px);
+  font-size: 18px;
+  letter-spacing: -0.022em;
+}
+.upcoming strong {
+  display: block;
+  color: var(--accent);
+  font-size: 14px;
+  letter-spacing: 0;
+  margin-bottom: 4px;
+}
+.entry.current .entry-no {
+  background: var(--accent);
+  color: white;
+  border-color: transparent;
+}
+.entry:not(.current) .entry-no {
+  border: 0;
+}
+.entry > small:last-child {
+  white-space: nowrap;
+}
+@media (min-width: 1650px) and (min-height: 1000px) {
+  .home .eyeline {
+    font-size: 14px;
+  }
+  .home {
+    --marker: 50px;
+  }
+}
+@media (max-height: 740px) {
+  .home {
+    --space: clamp(22px, 5.5dvh, 36px);
+  }
+  #app:has(.home) {
+    padding-bottom: 3dvh;
+  }
+  .home .intro p {
+    margin-top: 10px;
+  }
+}
+@media (max-width: 840px) {
+  .home {
+    --dial: clamp(110px, 19vw, 160px);
+    --gutter: 22px;
+    --marker: 36px;
+  }
+  .home .actions {
+    column-gap: 6px;
+  }
+  .home .primary {
+    padding-inline: 20px;
+  }
+  .inspect {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 640px) {
+  #app:has(.home) {
+    padding-bottom: 22px;
+  }
+  .home {
+    --dial: 66px;
+    --gutter: 9px;
+    --marker: 32px;
+    --space: clamp(24px, 5dvh, 42px);
+    width: min(98%, 492px);
+  }
+  .home .intro {
+    padding-right: 14px;
+  }
+  .home h1 {
+    font-size: clamp(30px, 7.4vw, 36px);
+  }
+  .home .intro p {
+    font-size: 16px;
+    margin-top: 10px;
+  }
+  .home .intro .setup {
+    font-size: 14px;
+  }
+  .home .eyeline {
+    font-size: 10px;
+    gap: 7px;
+    letter-spacing: 0.1em;
+  }
+  .present .node {
+    align-self: stretch;
+    align-items: start;
+    padding-top: 14px;
+  }
+  .present .node .value {
+    font-size: 22px;
+  }
+  .previous-stop + .present .node::before {
+    bottom: calc(100% - 9px);
+  }
+  .present:has(+ .next-stop) .node::after {
+    top: calc(var(--dial) + 18px);
+  }
+  .home .actions {
+    margin-top: 17px;
+    gap: 4px;
+    max-width: 300px;
+  }
+  .home .primary {
+    justify-content: center;
+    width: 100%;
+    font-size: 15px;
+    padding-inline: 10px;
+    gap: 7px;
+    min-height: 50px;
+  }
+  .duration {
+    padding-left: 10px;
+    margin-left: 4px;
+  }
+  .inspect {
+    margin: auto;
+    font-size: 14px;
+  }
+  .stop-text {
+    text-wrap: pretty;
+    padding-right: 15px;
+    font-size: 14px;
+  }
+  .stop-text strong {
+    font-size: 15px;
+  }
+  .home .browse {
+    gap: 2px;
+  }
+  .home .browse .round {
+    width: 36px;
+    height: 36px;
+  }
+  .sheet .meter {
+    font-size: 13px;
+  }
+  .home .minor,
+  .home .routine-link {
+    margin-top: 4px;
+  }
+  .previous-stop .stop-text div {
+    text-wrap: balance;
+  }
+  #lesson-label .eyeline {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    gap: 6px;
   }
 }
