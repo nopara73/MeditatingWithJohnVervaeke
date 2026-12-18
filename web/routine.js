@@ -1,6 +1,6 @@
 import { cues } from './cues.js';
 import { source } from './curriculum.js';
-import { additions, readings, exercises } from './exercises.js';
+import { additions, compactAdditions, readings, exercises } from './exercises.js';
 export { additions };
 
 // Preserve old in-flight daily timings, even if movement and reading were enabled.
@@ -15,7 +15,7 @@ const root = [
   [135, 'release', extra],
   [158, 'ground'],
 ];
-const classicAdditions = additions.map((a, i) => ({
+const classicAdditions = compactAdditions.map((a, i) => ({
   ...a,
   cues: [
     [
@@ -334,7 +334,67 @@ const dailyPrompts = {
   askC: 'askImage',
   allow: 'gapParts',
 };
-export function dailyLesson(raw, saved = false) {
+// Use the later practice once it has been taught. Keep the earlier
+// timestamps intact for people returning to a recording from edition 4.
+function trainedPractice(day, overlap) {
+  const item = cycle[day];
+  if (item.key === 'combine')
+    return [
+      ...item.cues.filter(([t]) => t < 660),
+      ...(overlap
+        ? [
+            [700, 'togetherA'],
+            [735, 'togetherB'],
+            [766, 'togetherC'],
+            [790, 'weaveBoth'],
+            [814, 'weaveFree'],
+          ]
+        : item.cues.filter(([t]) => t >= 660)),
+    ];
+  if (item.key === 'observe')
+    return [
+      [340, 'arise'],
+      [378, 'inquiryFresh'],
+      [420, day === 0 ? 'inquiryAgain' : 'inquiryTaste', true],
+      [461, 'inquiryEnd'],
+      [494, 'passA'],
+      [543, 'spaceA'],
+      [603, 'gapFeel', true],
+      [666, 'pauseSeed'],
+      [713, 'pauseMine'],
+      [758, 'pauseEdge', true],
+      [810, 'pauseRecover'],
+    ];
+  if (item.key === 'care')
+    return [
+      [335, 'selfA'],
+      [375, 'roleBeing', true],
+      [415, 'closeA'],
+      [455, 'roleUse', true],
+      [494, 'strangerA'],
+      [533, 'roleOther', day !== 4],
+      [572, 'frictionA'],
+      [612, 'frictionB'],
+      [645, 'frictionC'],
+      [679, 'everyoneA'],
+      [722, 'wider'],
+      [771, 'allLife'],
+      [815, 'openWish'],
+    ];
+  return [
+    [342, 'askA'],
+    [402, 'askThank'],
+    [460, 'askImage', true],
+    [511, 'askBody', true],
+    [566, 'askBright'],
+    [625, 'askDeep'],
+    [687, 'askWait'],
+    [744, 'askReturn', true],
+    [803, 'askQuiet'],
+  ];
+}
+
+export function dailyLesson(raw, saved = false, compact = false) {
   if (saved) return savedDaily(raw);
   const r = routineSettings(raw),
     day = r.count % cycle.length;
@@ -355,14 +415,16 @@ export function dailyLesson(raw, saved = false) {
       ],
     };
   const overlap = item.key === 'combine' && r.overlap;
-  const focus = overlap
-    ? [
-        ...item.cues.filter(([at]) => at < 660),
-        [700, 'togetherA'],
-        [756, 'togetherB'],
-        [809, 'togetherC'],
-      ]
-    : item.cues;
+  const focus = !compact
+    ? trainedPractice(day, overlap)
+    : overlap
+      ? [
+          ...item.cues.filter(([at]) => at < 660),
+          [700, 'togetherA'],
+          [756, 'togetherB'],
+          [809, 'togetherC'],
+        ]
+      : item.cues;
   const stamp = (t) => t + Math.round((Math.max(0, t - 330) / 530) * (r.minutes - 15) * 60);
   const sequence = opening.filter(([, , reminder]) => !reminder || !r.sparse);
   for (const [t, k, reminder] of focus) {
@@ -370,7 +432,9 @@ export function dailyLesson(raw, saved = false) {
     const key = dailyPrompts[k] ?? k;
     sequence.push([stamp(t), key]);
   }
+  if (!compact) sequence.push([stamp(276), 'flowMomentum']);
   const reading = r.additions.includes('read');
+  if (!compact && !r.sparse) sequence.push([r.minutes * 60 - 63, 'promisesEnd']);
   sequence.push([r.minutes * 60 - 40, reading ? 'steady' : item.end]);
   const sections = [
     { start: 30, title: 'Find your balance' },
@@ -403,6 +467,6 @@ export function dailyLesson(raw, saved = false) {
           why: 'Notice how much of the wish stays with you. If it fades, begin again with the next breath in.',
         }
       : {}),
-    ...exercises({ minutes: r.minutes, sections, sequence }, r.additions, {}, day),
+    ...exercises({ minutes: r.minutes, sections, sequence }, r.additions, {}, day, compact),
   };
 }

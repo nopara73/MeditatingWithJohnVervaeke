@@ -1,5 +1,13 @@
 import { extra, skill } from './skill.js';
-import { exercises, seatedPractice, seatedSequence, readingSequence } from './exercises.js';
+import { standingForms, seatedForms, walkingForms } from './forms.js';
+import {
+  exercises,
+  seatedPractice,
+  seatedSequence,
+  readingSequence,
+  continuousVoice,
+  fullReading,
+} from './exercises.js';
 
 // Each complementary practice is learned in isolation around a familiar sit.
 // The guide and player share this exact script, including changes of posture.
@@ -27,7 +35,7 @@ function study(id, key, source, title, practiceTitle, aim, why, practiceAim, scr
     index,
   );
   plan.enabled[0].intro = aim;
-  const focus = script[0][1];
+  const focus = (script.cues ?? script)[0][1];
   return skill(
     key,
     plan.minutes,
@@ -39,7 +47,7 @@ function study(id, key, source, title, practiceTitle, aim, why, practiceAim, scr
     practiceAim,
     focus,
     plan.sequence,
-    { ...plan, hint },
+    { ...plan, hint, advanced: !!script.cues, ...(script.cues && { newForm: true }) },
   );
 }
 
@@ -115,6 +123,17 @@ export const reading = [
     'Let each passage change the way you hear the other. If a change in how to live suggests itself, name it.',
     readingSequence,
     3,
+  ),
+  read(
+    'conversation',
+    [45, 1460],
+    'Let the passages answer each other',
+    'Reread in both directions',
+    'Read the poem and prose aloud. Return to the poem once the prose has changed what you hear, then revisit the prose.',
+    'Carry a detail from each reading into the other. Look for a consequence you can put into practice.',
+    'See how your first response changes when you read both again.',
+    fullReading,
+    4,
   ),
 ];
 
@@ -232,6 +251,7 @@ export const movement = [
       [211, 'standCore'],
     ],
   ),
+  ...standingForms.map((args) => standing(...args)),
   seated(
     'hands',
     [65, 356],
@@ -289,6 +309,7 @@ export const movement = [
     'Keep the change from moving to sitting unhurried.',
     seatedSequence,
   ),
+  ...seatedForms.map((args) => seated(...args)),
 ];
 
 const sound = (...args) => study('voice', ...args);
@@ -339,6 +360,38 @@ export const resonance = [
       [79, 'toneRepeat', extra],
       [101, 'toneQuiet'],
     ],
+  ),
+  sound(
+    'continuous',
+    [74, 401],
+    'Sing on consecutive breaths',
+    'Feel the sound change direction',
+    'Let the hum continue after your lips meet. Take the next inhale easily, then sustain the final sound in the higher word.',
+    'First learn the shape of each note. Then leave out the separate silent breath. Listen to the sound in the room while feeling your weight on the chair.',
+    'Move between the two notes with a single inhale between them.',
+    {
+      minutes: 4,
+      cues: [
+        [0, 'toneBegin'],
+        [21, 'toneLimit'],
+        [42, 'toneShape'],
+        [68, 'toneShapeHigh'],
+        [95, 'toneCheck'],
+        [122, 'toneNext'],
+        [172, 'toneNext', extra],
+        [217, 'toneSense'],
+      ],
+    },
+  ),
+  sound(
+    'resonance',
+    [74, 661],
+    'Let the notes carry the rhythm',
+    'Keep the alertness when the sound ends',
+    'Alternate the two notes for four pairs, then repeat. Feel each note in the body and hear it in the room.',
+    'Keep a comfortable pitch. If the sound starts to lull you, listen for its ending. Stop singing and breathe normally if you feel lightheaded.',
+    'Keep the balance and clarity of the last note as you return to silence.',
+    continuousVoice,
   ),
 ];
 
@@ -499,17 +552,18 @@ export const walking = [
   walk(
     'walk',
     [91, 556],
-    'Link the steps together',
-    'Take the whole movement for a short walk',
+    'Link a sweep to each step',
+    'Take the sweep for a short walk',
     'Stand beside the chair. Let the hips and both hands start and finish each step together. Take three steps out and three back.',
     'Let each step lead the arm movement. Return to rest by the chair between trips. Take that same balance into the seated practice.',
     'Feel the weight transfer lead each sweep of the arm.',
     [...route, [91, 'walkArc'], [131, 'walkArcBack'], [174, 'walkRoot'], [224, 'walkTogether'], ...end],
   ),
+  ...walkingForms.map((args) => walk(...args)),
 ];
 
 // Rehearse transitions before a full routine. No new instructions are introduced here.
-function combine(key, title, practiceTitle, ids, aim, why, practiceAim, readingIndex) {
+function combine(key, title, practiceTitle, ids, aim, why, practiceAim, readingIndex, compact = false) {
   const sit = {
     minutes: 15,
     sequence: [...seatedPractice, [729, 'arise'], [796, 'curiosity'], [860, 'returnRoom']],
@@ -520,7 +574,7 @@ function combine(key, title, practiceTitle, ids, aim, why, practiceAim, readingI
       { start: 729, title: 'Explore a distraction' },
     ],
   };
-  const plan = exercises(sit, ids, {}, readingIndex);
+  const plan = exercises(sit, ids, {}, readingIndex, compact);
   return skill(
     key,
     plan.minutes,
@@ -532,20 +586,10 @@ function combine(key, title, practiceTitle, ids, aim, why, practiceAim, readingI
     practiceAim,
     'ownWatch',
     plan.sequence,
-    plan,
+    { ...plan, advanced: !compact },
   );
 }
-export const whole = [
-  combine(
-    'bridgeMove',
-    'Move from walking to sitting',
-    'Keep your balance as you sit down',
-    ['walk', 'stand', 'seated'],
-    'Begin beside the chair. Walk, stand, then bring the movement to the chair before settling into the sit.',
-    'Feel the support of the floor stay with you as you change position. Let the chair take your weight before moving your hands.',
-    'Notice the same balance in motion, standing and sitting.',
-    4,
-  ),
+const combined = (compact) => [
   combine(
     'bookends',
     'From sound to silence to words',
@@ -555,15 +599,78 @@ export const whole = [
     'Notice the transition from making sound to following the breath. Bring the same attention back to spoken words.',
     'Let the final sound fade. Bring that quality of listening to the reading.',
     5,
+    compact,
   ),
+  ...(!compact
+    ? [
+        combine(
+          'joinTwo',
+          'Take standing into the chair',
+          'Keep your balance in the change',
+          ['stand', 'seated'],
+          'Stand beside the chair. Finish all four sweeps before sitting down to begin the opening gestures.',
+          'The seated circling turns into the quieter movement of attention. Take that directly into balance and rooting.',
+          'Feel how the last standing sweep leads into the first seated gesture.',
+          4,
+        ),
+        combine(
+          'joinSound',
+          'Carry the movement into sound',
+          'Let the notes lead into sitting quietly',
+          ['stand', 'seated', 'voice'],
+          'Link standing and seated movement. After the opening skills, sing the two notes and listen into silence.',
+          'Track the same breath from a physical gesture into the voice, then into stillness.',
+          'Give each transition time to settle.',
+          5,
+        ),
+        combine(
+          'joinRead',
+          'Return to the page',
+          'Keep the same attention as you read',
+          ['stand', 'seated', 'voice', 'read'],
+          'Start standing. After movement, sound and quiet, return to the words on screen.',
+          'Practise changing from the quiet of the sit to the sound of your own reading. Follow both passages through the second reading.',
+          'Listen for what changed on the second reading.',
+          6,
+        ),
+      ].map((l) => ({ ...l, newForm: true }))
+    : []),
+  combine(
+    'bridgeMove',
+    'Move from walking to sitting',
+    'Keep your balance as you sit down',
+    ['walk', 'stand', 'seated'],
+    'Begin beside the chair. Walk, stand, then bring the movement to the chair before settling into the sit.',
+    'Feel the support of the floor stay with you as you change position. Let the chair take your weight before moving your hands.',
+    'Notice the same balance in motion, standing and sitting.',
+    4,
+    compact,
+  ),
+  ...(!compact
+    ? [
+        combine(
+          'joinWalkSound',
+          'Follow the breath from steps to sound',
+          'Let movement give way to listening',
+          ['walk', 'stand', 'seated', 'voice'],
+          'Start on the walking path. Keep the breath in view through both movement sequences and the two notes.',
+          'The hands settle before the quiet opening. Feel the same movement of breathing become audible as the notes begin.',
+          'Notice how movement, sound and silence lead into each other.',
+          5,
+        ),
+      ].map((l) => ({ ...l, newForm: true }))
+    : []),
   combine(
     'whole',
     'Put the routine together',
     'Move through the full practice',
     ['walk', 'stand', 'seated', 'voice', 'read'],
-    'Walk, move standing, then sit. Follow the opening with two notes, quiet observation and a reading.',
+    'Start with walking, then the standing and seated movements. Follow the seated opening with two notes, quiet observation and a reading.',
     'These are familiar exercises. The task is to carry the feeling of attention through each transition. The daily rotation that follows begins with a seated practice.',
     'Let each change of position lead into the next exercise.',
     6,
+    compact,
   ),
 ];
+export const whole = combined(false);
+export const compactRoutines = combined(true);

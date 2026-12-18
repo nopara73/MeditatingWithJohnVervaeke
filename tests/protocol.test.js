@@ -25,6 +25,8 @@ import { MediaSound } from '../web/media.js';
 import { home, notes, about, feedback, progress } from '../web/screens.js';
 import {
   migrate,
+  migrateFour,
+  nextStep,
   migratePairs,
   migrateClassic,
   currentLesson,
@@ -99,8 +101,8 @@ const first = (key) => sessions.find((l) => l.key === key).step;
 const tracks = (key) => sessions.filter((l) => l.key === key).map((l) => makePlan(l.step));
 
 test('All fifteen lessons build on skills already taught', () => {
-  assert.equal(steps, 183);
-  assert.equal(course.length, 89);
+  assert.equal(steps, 309);
+  assert.equal(course.length, 152);
   assert.ok(!('minutes' in settings({ minutes: 60 })));
   assert.equal(makePlan(0, { minutes: 60 }).total, 120);
   assert.throws(() => makePlan(-1));
@@ -182,8 +184,8 @@ test('All fifteen lessons build on skills already taught', () => {
     'brush',
     'arcStep',
     'walk',
-    'bridgeMove',
     'bookends',
+    'bridgeMove',
     'whole',
   ];
   assert.deepEqual(
@@ -222,6 +224,146 @@ test('All fifteen lessons build on skills already taught', () => {
     JSON.stringify([course, cues]),
     /awakening|spiritual|vipassana|metta\b|mantra|chakra|prayer|buddha/i,
   );
+});
+
+test('All 183 recordings migrate by exercise and pass without giving credit for insertions', () => {
+  const original = sessions.filter((l) => !l.newForm);
+  // Sound and reading now precede the longer combinations.
+  const previous = [
+    ...original.slice(0, 177),
+    ...original.slice(179, 181),
+    ...original.slice(177, 179),
+    ...original.slice(181),
+  ];
+  assert.equal(previous.length, 183);
+  const originalTimes = { bridgeMove: 27, bookends: 21, whole: 33 };
+  for (const [i, l] of previous.entries()) {
+    const minutes = originalTimes[l.key] ?? l.minutes;
+    const data = {
+      level: i,
+      active: { step: i, minutes, elapsed: minutes * 60 - 2 },
+      prefs: { voice: 'cedar' },
+    };
+    const s = restore(JSON.parse(JSON.stringify(migrateFour(data))));
+    assert.equal(s.level - s.added.length, i);
+    assert.equal(s.prefs.voice, 'cedar');
+    const a = currentLesson(s);
+    assert.equal(a.key, l.key);
+    assert.equal(a.light, l.light);
+    assert.equal(a.step, l.step);
+    assert.equal(a.minutes, minutes);
+    assert.equal(s.active.elapsed, minutes * 60 - 2);
+    assert.equal(complete(s).review, false);
+    assert.equal(s.level - s.added.length, i + 1);
+    assert.equal(complete(s), null);
+    assert.equal(s.log[0].seconds, minutes * 60);
+    assert.equal(titleFor(s.log[0]), l.title);
+  }
+  const s = migrateFour({ level: 46, log: [{ step: 45, date: 50, seconds: 720 }] });
+  assert.equal(nextStep(s), first('contactPulse'));
+  assert.equal(titleFor(s.log[0]), previous[45].title);
+  // Complete the inserted sessions in sequence, skipping past old credit.
+  const missing = s.added.slice();
+  for (const step of missing) {
+    const l = currentLesson(s);
+    assert.equal(l.step, step);
+    assert.ok(l.newForm);
+    s.active = { step, minutes: l.minutes, elapsed: l.minutes * 60 - 1 };
+    assert.equal(complete(s).review, false);
+  }
+  assert.equal(currentLesson(s).step, previous[46].step);
+  assert.equal(s.level - s.added.length, 46 + missing.length);
+  const pending = migrateFour({ level: 9, pending: 9, log: [{ step: 9, date: 10, seconds: 240 }] });
+  assert.equal(pending.level - pending.added.length, 10);
+  assert.equal(pending.log[0].step, previous[9].step);
+  assert.equal(nextStep(pending), first('contactPulse'));
+});
+
+test('A returning daily learner keeps the old timer until it ends, then gets the complete forms', () => {
+  const ids = additions.map((a) => a.id);
+  const old = migrateFour({
+    level: 183,
+    active: { step: 183, minutes: 48, elapsed: 2360 },
+    routine: { count: 5, minutes: 30, additions: ids },
+  });
+  assert.equal(old.level, steps);
+  assert.equal(old.added.length, steps - 183);
+  const s = restore(old);
+  assert.equal(currentLesson(s).minutes, 48);
+  assert.equal(s.active.elapsed, 2360);
+  assert.ok(!keys(planFor(currentLesson(s))).includes('standQuiet'));
+  complete(s);
+  const l = currentLesson(s);
+  assert.equal(l.day, 6);
+  assert.equal(l.minutes, 74);
+  s.active = { step: steps, minutes: l.minutes, elapsed: 4399 };
+  const returned = restore(s);
+  assert.equal(returned.active.elapsed, 4399);
+  assert.equal(returned.log[0].seconds, 2880);
+  ordered(planFor(currentLesson(returned)), [
+    'walkContinuous',
+    'standQuiet',
+    'seatQuiet',
+    'toneStream',
+    'readAgainBoth',
+  ]);
+});
+
+test('Complete forms have room to move without waiting on a voice to release a position', () => {
+  const budgets = {
+    standTree: 48,
+    standLink: 115,
+    silkRun: 106,
+    standQuiet: 300,
+    seatAgain: 104,
+    seatQuiet: 190,
+    seatSeam: 184,
+    seatMind: 86,
+    walkReturnLeft: 60,
+    walkBoth: 105,
+    walkContinuous: 192,
+    walkUnity: 112,
+    toneStream: 72,
+  };
+  const seen = new Set();
+  for (const l of [...sessions, describe(steps, { additions: additions.map((a) => a.id) })]) {
+    const p = planFor(l);
+    for (const [i, c] of p.track.entries()) {
+      if (!(c.key in budgets)) continue;
+      const slot = p.track[i + 1].at - c.at;
+      assert.ok(slot >= budgets[c.key], c.key + ' ' + slot);
+      if (!['seatMind', 'toneStream'].includes(c.key)) assert.ok(c.movement, c.key);
+      seen.add(c.key);
+    }
+    if (keys(p).includes('seatRule')) ordered(p, ['seatCaution', 'seatPortions', 'seatRule']);
+    if (keys(p).includes('walkContinuous'))
+      ordered(p, [
+        'walkSpace',
+        'walkSet',
+        'walkBoth',
+        'walkThread',
+        'walkContinuous',
+        'walkUnity',
+        'walkBack',
+      ]);
+    if (keys(p).includes('readSecond')) {
+      assert.ok(p.reading.change < p.reading.revisit && p.reading.revisit < p.reading.reply);
+    }
+  }
+  assert.equal(seen.size, Object.keys(budgets).length);
+  assert.match(cues.seatRule, /keep breathing/i);
+  assert.match(cues.standTree, /four.*lower your arms/i);
+  assert.match(cues.walkRatio, /three quarters/i);
+  assert.match(cues.walkSet, /never twist/i);
+  for (const l of sessions.filter(
+    (l) =>
+      l.advanced &&
+      l.enabled.some((x) => ['walk', 'stand', 'seated'].includes(x.id)) &&
+      l.enabled.length === 1 &&
+      !l.light,
+  )) {
+    assert.ok(home(restore({ level: l.step }), l).includes(l.source));
+  }
 });
 
 test('The actual spoken sequence retains each critical element even on quieter passes', () => {
@@ -320,33 +462,88 @@ test('The actual spoken sequence retains each critical element even on quieter p
   requireEach('arcStep', 'walkCurve', 'walkArc', 'walkArcBack');
   requireEach('chant', 'ownFlow', 'toneIn', 'toneOut', 'tonePair', 'toneQuiet', 'ownWatch');
   requireEach('walk', 'walkArc', 'walkArcBack', 'walkRoot', 'walkTogether', 'walkBack', 'sitDown');
+  requireEach('tree', 'standSeat', 'standFrame', 'standTry', 'standTree');
+  requireEach('reel', 'silkBase', 'silkFrame', 'silkLeft', 'silkRight', 'silkPair', 'silkContinue');
+  requireEach('eight', 'silkPair', 'silkRecall', 'silkRun', 'silkRhythm');
+  requireEach(
+    'standForm',
+    'standLink',
+    'standSpread',
+    'silkBase',
+    'silkRun',
+    'standNarrow',
+    'standFinish',
+  );
+  requireEach('press', 'seatCentre', 'seatPattern', 'seatPair', 'seatAgain');
+  requireEach('firstDrop', 'seatCaution', 'seatPortions', 'seatRule', 'seatDrop', 'seatDouble');
+  requireEach('joinHands', 'seatCaution', 'seatRule', 'seatBasePrep', 'seatSeam');
+  requireEach('insideTurn', 'walkTurnTry', 'walkCross', 'walkAlignEnd', 'walkReturnLeft');
+  requireEach('swap', 'walkAlignHands', 'walkSwap', 'walkSwapRight', 'walkAlignStep');
+  requireEach('coil', 'walkSpiral', 'walkDrill', 'walkTiger', 'walkCoilBack', 'walkTigerRight');
+  requireEach('living', 'selfA', 'closeA', 'strangerA', 'frictionA', 'wider', 'allLife');
+  requireEach('commitments', 'lifeCheck', 'repair', 'fiveKinds', 'reviewLife', 'carry');
+  requireEach(
+    'seed',
+    'passA',
+    'pauseVoice',
+    'spaceA',
+    'pauseSeed',
+    'pauseMine',
+    'pauseEdge',
+    'pauseRecover',
+  );
+  requireEach(
+    'simultaneous',
+    'openAll',
+    'spaceWarm',
+    'passA',
+    'spaceA',
+    'switchB',
+    'switchC',
+    'weaveBoth',
+    'weaveFree',
+  );
+  requireEach('remind', 'arise', 'inquiryFresh', 'inquiryTaste', 'inquiryAgain', 'inquiryEnd');
+  requireEach(
+    'conversation',
+    'readIntent',
+    'readChange',
+    'proseChange',
+    'readAgainBoth',
+    'readSecond',
+    'readTogether',
+    'readChoose',
+    'readThanks',
+  );
   requireEach(
     'whole',
     'walkStart',
-    'walkTogether',
+    'walkBoth',
+    'walkThread',
+    'walkContinuous',
+    'walkUnity',
     'standStart',
+    'standQuiet',
     'sitDown',
     'sitMove',
-    'sitFace',
-    'sitThroat',
-    'sitHeart',
-    'sitRibs',
-    'sitCircle',
-    'sitBase',
-    'sphereRoute',
-    'sphereLower',
+    'seatCaution',
+    'seatQuiet',
+    'seatMind',
     'upright',
     'settle',
     'ownOpen',
     'ownFlow',
     'toneBegin',
-    'tonePair',
-    'toneQuiet',
+    'toneStream',
+    'toneEndless',
+    'toneSense',
     'ownWatch',
     'readStart',
+    'readAgainBoth',
+    'readSecond',
     'readEnd',
   );
-  assert.equal(tracks('whole')[0].total, 33 * 60);
+  assert.equal(tracks('whole')[0].total, 59 * 60);
 });
 
 test('Three two-minute sits fade the guidance before introducing the first new skill', () => {
@@ -527,7 +724,10 @@ test('Every timed sit establishes hand position, eyes, breathing and a clear ret
     const position = l.key === 'breath' ? 'arrive' : 'upright';
     ordered(spoken, [position, 'settle', end.key]);
     assert.equal(seated.at, spoken.track.find((c) => c.key === position).at + 14);
-    assert.equal(spoken.track.filter((c) => /close your eyes/i.test(c.text)).length, 1);
+    assert.equal(
+      spoken.track.filter((c) => c.at >= spoken.sitStart && /close your eyes/i.test(c.text)).length,
+      1,
+    );
     assert.match(seated.text, /close your eyes.*breathe naturally.*until/i);
     assert.match(end.text, /open your eyes/i);
     assert.doesNotMatch(end.text, /hands|arms/);
@@ -551,8 +751,16 @@ test('Every timed sit establishes hand position, eyes, breathing and a clear ret
       assert.match(setup(screen, seated.at), /eyes open/i);
       assert.match(instructionAt(screen, seated.at).text, /eyes open/i);
       for (const c of screen.track) {
-        assert.doesNotMatch(c.text, /close your eyes|eyes closed|open your eyes|hear the cue/i);
-        if (!['walkStart', 'toneBegin', 'settle', 'readStart', 'leave'].includes(c.key))
+        if (
+          c.at >= screen.sitStart ||
+          !['seatPrep', 'seatEyes', 'seatPair', 'seatAgain', 'seatPattern', 'seatEyeCue'].includes(c.key)
+        )
+          assert.doesNotMatch(c.text, /close your eyes|eyes closed|open your eyes|hear the cue/i);
+        if (
+          !['seatEyes', 'seatPrep', 'walkStart', 'toneBegin', 'settle', 'readStart', 'leave'].includes(
+            c.key,
+          )
+        )
           assert.equal(c.text, cues[c.key]);
       }
     }
@@ -605,7 +813,7 @@ test('The cue that teaches a drill stops defining the practice once its job is d
         JSON.stringify([l.aim, l.why, l.practiceAim, ...p.track.map((c) => c.text)]),
         /left hand|listen for words|wait for the next thought|pressure under/i,
       );
-      assert.ok(ids.includes('freshStart') || ids.includes('enough'));
+      assert.ok(ids.includes('freshStart') || ids.includes('enough') || ids.includes('inquiryEnd'));
     }
     if (ids.includes('togetherA'))
       ordered(p, [
@@ -652,28 +860,26 @@ test('The daily routine keeps the trained order and direction as guidance fades'
       const p = makePlan(steps, { count, sparse, overlap: true, additions: additions.map((a) => a.id) });
       ordered(p, [
         'walkStart',
-        'walkAlign',
-        'walkTime',
-        'walkTogether',
+        'walkSpace',
+        'walkTiming',
+        'walkBoth',
+        'walkThread',
+        'walkContinuous',
+        'walkUnity',
         'walkBack',
         'standStart',
-        'standBelly',
-        'standSpine',
-        'standTurn',
-        'standFlow',
-        'standClose',
-        'standBack',
-        'standCore',
+        'standSeat',
+        'silkRecall',
+        'standQuiet',
+        'standRelease',
         'sitDown',
         'sitMove',
-        'sitFace',
-        'sitThroat',
-        'sitHeart',
-        'sitRibs',
-        'sitCircle',
-        'sitBase',
-        'sphereRoute',
-        'sphereLower',
+        'seatPrep',
+        'seatCaution',
+        'seatRule',
+        'seatQuiet',
+        'seatRoute',
+        'seatMind',
         'upright',
         'settle',
         'balanceRecall',
@@ -684,9 +890,10 @@ test('The daily routine keeps the trained order and direction as guidance fades'
         'wholeFlow',
         'freshDetail',
         'toneBegin',
-        'toneHigh',
-        'tonePair',
-        'toneQuiet',
+        'toneShapeHigh',
+        'toneStream',
+        'toneEndless',
+        'toneSense',
         'readStart',
         'proseCatch',
         'proseChange',
@@ -711,7 +918,7 @@ test('The daily routine keeps the trained order and direction as guidance fades'
 
 test('Only one technique is taught at each step', () => {
   const ambiguous =
-    /\b(?:or|either|perhaps|maybe|choose|pick (?:one|a|your)|whichever|nostrils?|nose|reverse|alternatively|could try|for example|your choice|if you like|whatever works|imagine them)\b/i;
+    /\b(?:or|either|perhaps|maybe|choose|pick (?:one|a|your)|whichever|nostrils?|nose(?! level)|reverse|alternatively|could try|for example|your choice|if you like|whatever works|imagine them)\b/i;
   const check = (l) => {
     for (const text of [l.title, l.aim, l.why, l.hint, l.practiceAim].filter(Boolean))
       assert.doesNotMatch(text, ambiguous);
@@ -721,7 +928,8 @@ test('Only one technique is taught at each step', () => {
     assert.equal(p.track.find((c) => c.key === posture).text, cues[posture]);
     for (const c of p.track) {
       assert.equal(c.text, cues[c.key]);
-      assert.doesNotMatch(c.text, ambiguous);
+      if (c.key === 'walkGuard') assert.match(c.text, /tip of your nose/);
+      else assert.doesNotMatch(c.text, ambiguous);
     }
     if (names.includes('frictionA')) ordered(p, ['frictionA', 'frictionB', 'frictionC']);
     if (names.includes('switchB')) {
@@ -815,7 +1023,21 @@ test('The practice has a supported resting position on every screen', () => {
           assert.match(restAt(plan, cue.at), seated);
           // Outside the contact exercise, breathing and attention never require
           // tracking a hand. Contact comes solely from its weight on the thigh.
-          if (!['seatA', 'senseA', 'senseB', 'senseC', 'senseD', 'process', 'use'].includes(cue.key))
+          if (
+            ![
+              'pulseFeel',
+              'pulseSoft',
+              'pulseReturn',
+              'pulseLight',
+              'seatA',
+              'senseA',
+              'senseB',
+              'senseC',
+              'senseD',
+              'process',
+              'use',
+            ].includes(cue.key)
+          )
             assert.doesNotMatch(cue.text, /\b(?:palms?|hands?|thumb|fingers?)\b/i, cue.key);
         }
         state.active = { step: l.step, minutes: l.minutes, elapsed: cue.at + 2 };
@@ -838,7 +1060,7 @@ test('The practice has a supported resting position on every screen', () => {
   assert.match(cues.release, /adjustment/);
 });
 
-test('Each arm lift returns to rest within the same cue, even in a combined routine', () => {
+test('Introductory lifts end within a cue and linked rounds get enough time to finish', () => {
   const arms = [
     'standBall',
     'standOpen',
@@ -863,8 +1085,12 @@ test('Each arm lift returns to rest within the same cue, even in a combined rout
   ];
   for (const [key, line] of Object.entries(cues)) {
     if (/\b(lift|raise)\b.*\b(hands|arms)\b/i.test(line)) {
-      assert.ok(arms.includes(key), key);
-      assert.match(line, /lower.*rest|back on your thighs and rest/i, key);
+      assert.ok([...arms, 'standOrbit', 'standAwe', 'seatAgain'].includes(key), key);
+      assert.match(
+        line,
+        /lower your (?:arms|hands)|lower them|back on your thighs and rest|come back in\. Rest/i,
+        key,
+      );
     }
   }
   for (const ids of [['stand'], ['seated'], ['walk', 'stand', 'seated', 'voice', 'read']]) {
@@ -973,7 +1199,7 @@ test('A finished session advances once at the bell, even if the page closes befo
     assert.equal(state.log.length, step + 1);
     assert.equal(titleFor(state.log[0]), l.title);
     const screen = feedback(state, receipt);
-    assert.ok(screen.includes(step + 1 + ' of 183 complete'));
+    assert.ok(screen.includes(step + 1 + ' of 309 complete'));
     assert.ok(screen.includes(currentLesson(state).title));
     assert.ok(!/data-act="(?:again|longer|support)"/.test(screen));
     state = restore(JSON.parse(JSON.stringify(state)));
@@ -995,7 +1221,7 @@ test('Yesterday is the previous calendar day, not a rolling 24 hours', () => {
   const state = restore({ level: 1, log: [last] });
   const h = () => home(state, currentLesson(state), now);
   assert.match(h(), /Session 1 complete[\s\S]*Yesterday[\s\S]*Feel your belly move · 2 min/);
-  assert.match(h(), /Session 2 of 183[\s\S]*Follow the rise and fall[\s\S]*Same exercise as session 1/);
+  assert.match(h(), /Session 2 of 309[\s\S]*Follow the rise and fall[\s\S]*Same exercise as session 1/);
   assert.match(h(), /Coming up · Session 3[\s\S]*Stay with your breath · 2 min/);
   assert.doesNotMatch(h(), /data-act="(?:audio|notes|routine)"|Learn|Willow/);
   last.date = now;
@@ -1004,8 +1230,8 @@ test('Yesterday is the previous calendar day, not a rolling 24 hours', () => {
   assert.match(h(), /Dec 20, 2025/);
   clearHistory(state);
   assert.doesNotMatch(h(), /Yesterday|Today|previous-stop/);
-  assert.match(h(), /Session 2 of 183/);
-  assert.match(progress(state, currentLesson(state)), /1 of 183 complete/);
+  assert.match(h(), /Session 2 of 309/);
+  assert.match(progress(state, currentLesson(state)), /1 of 309 complete/);
 });
 
 test('Older finished sessions resume at the next position without another log entry', () => {
@@ -1045,7 +1271,7 @@ test('A two-session save opens the quiet sit once, including from the old comple
     assert.deepEqual(s.log, log);
     assert.match(
       home(s, currentLesson(s)),
-      /Session 3 of 183[\s\S]*Even fewer prompts[\s\S]*Same exercise as session 2/,
+      /Session 3 of 309[\s\S]*Even fewer prompts[\s\S]*Same exercise as session 2/,
     );
     s.active = { step: 2, minutes: 2, elapsed: 87 };
     assert.equal(instructionAt(planFor(currentLesson(restore(s))), 87).key, 'breathA');
@@ -1099,7 +1325,7 @@ test('Earlier courses preserve the three opening sessions and resume every saved
   assert.equal(daily.active.elapsed, 711);
   assert.equal(currentLesson(daily).key, 'combine');
   const restored = migrateClassic({ level: 3, log: [{ step: 2, date: 1, seconds: 120 }] });
-  assert.match(home(restored, currentLesson(restored)), /Session 4 of 183[\s\S]*Find your balance/);
+  assert.match(home(restored, currentLesson(restored)), /Session 4 of 309[\s\S]*Find your balance/);
   const finished = migratePairs({
     level: 48,
     pending: 48,
@@ -1138,7 +1364,7 @@ test('Only a full daily practice advances the rotation, exactly once', () => {
   state.active = { step: steps, minutes: 5, elapsed: 72 };
   complete(state);
   assert.equal(titleFor(state.log[0]), 'A short return');
-  assert.equal(currentLesson(state).minutes, 29);
+  assert.equal(currentLesson(state).minutes, 41);
   assert.equal(state.routine.count, 3);
   assert.equal(currentLesson(state).day, 3);
 });
@@ -1183,7 +1409,7 @@ test('Both voices fit every combination of days, lengths, guidance and optional 
                 'settle',
                 'wholeFlow',
                 'toneBegin',
-                'toneQuiet',
+                'toneSense',
                 'readStart',
                 'proseCatch',
                 'readEnd',
@@ -1224,7 +1450,7 @@ test('Saved sessions keep the old timing while new sessions use the expanded cou
   upgraded.active = { step: 15, minutes: describe(15).minutes, elapsed: 0 };
   complete(upgraded);
   assert.ok(!upgraded.added.includes(15) && upgraded.added.includes(16));
-  assert.match(progress(upgraded, currentLesson(upgraded)), /3 of 183 complete/);
+  assert.match(progress(upgraded, currentLesson(upgraded)), /3 of 309 complete/);
 });
 
 test('Invalid stored sessions cannot skip or break a lesson', () => {

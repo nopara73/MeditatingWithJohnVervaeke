@@ -1,6 +1,8 @@
 import { settings, steps, clamp, describe, startStep, sessions } from './protocol.js';
 import { classicEnd, classicLesson } from './classic.js';
-import { routineSettings, cycle } from './routine.js';
+import { compactRoutines } from './applied.js';
+import { additionalMinutes } from './exercises.js';
+import { dailyLesson, durations, routineSettings, cycle } from './routine.js';
 import {
   fromPairStep,
   quietStep,
@@ -10,7 +12,8 @@ import {
   validPrevious,
 } from './previous.js';
 
-export const key = 'mw-jv:course:5';
+export const key = 'mw-jv:course:6';
+const edition4 = 'mw-jv:course:5';
 const classicKey = 'mw-jv:course:4';
 const pairedCourse = 'mw-jv:course:3';
 const oldCourse = 'mw-jv:course:2';
@@ -19,8 +22,13 @@ const validTime = (n) => Number.isSafeInteger(n) && n > 0 && n <= 86400000000000
 const validStep = (n) => Number.isInteger(n) && n >= 0 && n <= steps;
 
 const isClassic = (n) => Number.isInteger(n) && n >= 3 && n <= classicEnd;
+// While still in the course, teach missing prerequisites in order. People
+// already using the daily rotation keep it, with missing lessons in Progress.
+export function nextStep(state) {
+  return state.level < steps && state.added.length ? state.added[0] : state.level;
+}
 export function currentLesson(state, review = null) {
-  const step = state.active?.step ?? startStep(state.level, review);
+  const step = state.active?.step ?? (review == null ? nextStep(state) : startStep(state.level, review));
   if (isClassic(state.active?.classic)) {
     const classic = state.active.classic;
     const l = classicLesson(classic, state.routine);
@@ -31,6 +39,11 @@ export function currentLesson(state, review = null) {
     return { ...resume, classic, step };
   }
   const lesson = describe(step, state.routine);
+  if (state.active?.compact) {
+    if (step === steps) return { ...dailyLesson(state.routine, false, true), step, stage: lesson.stage };
+    const old = compactRoutines.find((l) => l.key === lesson.key);
+    if (old) return { ...lesson, ...old, source: lesson.source, title: lesson.title };
+  }
   return validPrevious(state.previous) && mappedStep(state.previous) === step
     ? previousLesson(state.previous, lesson)
     : lesson;
@@ -85,13 +98,14 @@ export function restore(data) {
     active.step <= level &&
     Number.isInteger(active.minutes) &&
     active.minutes >= 1 &&
-    active.minutes <= 60 &&
+    active.minutes <= Math.max(...durations) + additionalMinutes &&
     Number.isFinite(active.elapsed) &&
     active.elapsed >= 0 &&
     active.elapsed < active.minutes * 60
   ) {
     state.active = { step: active.step, minutes: active.minutes, elapsed: active.elapsed };
     if (isClassic(active.classic)) state.active.classic = active.classic;
+    if (active.compact === true) state.active.compact = true;
   }
   if (
     validPrevious(data?.previous) &&
@@ -185,10 +199,46 @@ export function migrate(old) {
   });
 }
 
+// Stable order of the 183-session release. Resolve by skill and pass, even
+// when lessons have moved. The last three skills used shorter movement blocks.
+const previousKeys =
+  'breath balance head memory name label notice rootMethod front back inside join paths texture expand flow interest count recover free foundation self selfRole close friendRole stranger friction roles everyone care ask askThrough askImage sense process parts react explore mood urge thought response image inquiry life return help want contact escape carry pass space foreground gap observe widen sequence switch sustain verse resonate perspective reading stand round open arc turn standingFlow hands levels sphere seatedFlow low high chant weight step pivot turning pace movingRoot brush arcStep walk bridgeMove bookends whole'.split(
+    ' ',
+  );
+const oldOrder = previousKeys.flatMap((key) => sessions.filter((l) => l.key === key).map((l) => l.step));
+export function migrateFour(raw) {
+  const count = oldOrder.length;
+  const map = (n) => (n === count ? steps : Number.isInteger(n) ? oldOrder[n] : undefined);
+  const level = clamp(Number.isInteger(raw?.level) ? raw.level : 0, 0, count);
+  const credits = new Set(
+    oldOrder
+      .slice(0, level)
+      .filter(
+        (n, i) =>
+          !Array.isArray(raw.added) || !(raw.added.includes(i) || raw.added.includes(sessions[n].key)),
+      ),
+  );
+  // Cap the unlocked range at the furthest actual prior session. Do not
+  // count an insertion just because its new number used to be complete.
+  const current = Math.max(map(level), ...oldOrder.slice(0, level).map((n) => n + 1));
+  const added = sessions.filter((l) => l.step < current && !credits.has(l.step)).map((l) => l.step);
+  const log = Array.isArray(raw?.log)
+    ? raw.log.map((item) => (item?.step == null ? item : { ...item, step: map(item.step) }))
+    : [];
+  const a = raw?.active;
+  const active =
+    a && Number.isInteger(a.step) && a.step <= level
+      ? { ...a, step: map(a.step), compact: a.step >= 177 }
+      : null;
+  return restore({ ...raw, level: current, added, log, active, pending: map(raw?.pending) });
+}
+
 export function readState() {
   try {
     const data = localStorage.getItem(key);
     if (data) return restore(JSON.parse(data));
+    const fourth = localStorage.getItem(edition4);
+    if (fourth) return migrateFour(JSON.parse(fourth));
     const classic = localStorage.getItem(classicKey);
     if (classic) return migrateClassic(JSON.parse(classic));
     const pairs = localStorage.getItem(pairedCourse);
@@ -216,6 +266,7 @@ export function save(state) {
 export function clearHistory(state) {
   state.log = [];
   try {
+    localStorage.removeItem(edition4);
     localStorage.removeItem(oldTimer + 'history');
     localStorage.removeItem(classicKey);
     localStorage.removeItem(pairedCourse);

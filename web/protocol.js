@@ -1,3 +1,4 @@
+import { attempts } from './forms.js';
 import { cues } from './cues.js';
 import { course } from './curriculum.js';
 import { dailyLesson } from './routine.js';
@@ -123,6 +124,10 @@ export const hasVoice = (prefs) => prefs.guide === 'voice' && prefs.volume > 0;
 // A learner reading the prompts needs to see the next one. The exercise,
 // timestamps and cue IDs stay the same when the audio setting changes.
 const screenText = {
+  seatEyes:
+    'Read this first. Open your hands as you inhale. Exhale and shut your eyes as palms meet. Lower your hands, then look at the screen.',
+  seatPrep:
+    'Read each instruction through before moving. Begin and end each round with eyes open, hands on your thighs. Look back at the screen between rounds.',
   settle:
     'Keep your eyes open. Breathe naturally. Rest your gaze on the words and follow each new instruction.',
   leave: 'Look up from the screen and slowly look around the room. Take a moment before getting up.',
@@ -222,7 +227,7 @@ export function planFor(lesson, prefs = defaults) {
     .map(([at, key]) => ({
       at,
       key,
-      movement: movements.has(key) || trips.has(key),
+      movement: movements.has(key) || trips.has(key) || attempts.has(key),
       text: spoken ? cues[key] : (screenText[key] ?? cues[key]),
     }));
   const sections = lessonSections(lesson, track);
@@ -231,6 +236,8 @@ export function planFor(lesson, prefs = defaults) {
   const reading = lesson.reading && {
     ...lesson.reading,
     change: track.find((c) => ['readNext', 'proseCatch'].includes(c.key))?.at,
+    revisit: track.find((c) => c.key === 'readAgainBoth')?.at,
+    reply: track.find((c) => c.key === 'readSecond')?.at,
   };
   return {
     total,
@@ -249,7 +256,11 @@ export function restOnResume(plan, t, index = cueAt(plan, t)) {
   const cue = plan.track[index];
   if (!cue.movement) return false;
   const remaining = (plan.track[index + 1]?.at ?? plan.total) - t;
-  const minimum = trips.has(cue.key) ? 30 : 14;
+  const minimum = attempts.has(cue.key)
+    ? Math.max(14, plan.track[index + 1].at - cue.at - 9)
+    : trips.has(cue.key)
+      ? 30
+      : 14;
   return t - cue.at >= 10 || remaining < minimum;
 }
 export function instructionAt(plan, t) {
@@ -260,6 +271,23 @@ export function instructionAt(plan, t) {
       arrive: 'Settle into the chair',
       tripRule: 'Three steps each way',
       walkTime: 'One step with the breath',
+      standLink: 'Join the stance and arc',
+      standSpread: 'Open and gather',
+      standQuiet: 'Lead the whole sequence',
+      standFinish: 'Four closing sweeps',
+      silkRun: 'Eight breaths of reeling',
+      silkContinue: 'Reel a continuous thread',
+      seatCaution: 'Breathe at your own pace',
+      seatSeam: 'Link the five levels',
+      seatQuiet: 'From opening to descent',
+      seatMind: 'Move attention alone',
+      walkOutTurn: 'Turn across the path',
+      walkBoth: 'Turn at both ends',
+      walkThread: 'Carry the arms through the turn',
+      walkContinuous: 'Two continuous trips',
+      walkUnity: 'Walk the full sequence',
+      readAgainBoth: 'Return to the poem',
+      readSecond: 'Read the prose again',
       walkBack: 'Return to rest',
       walkStop: 'Return to rest',
       joinChest: 'Feel one movement',
@@ -338,7 +366,12 @@ export function setup(plan, t = 0) {
         ? 'Keep your eyes open and look along the path as you walk.'
         : 'Keep your eyes open. Look along the path. Stop beside your chair to read.';
     if (position === 'stand')
-      return 'Keep your eyes open. Let your arms rest at your sides between movements.';
+      return 'Keep your eyes open. Let your arms rest at your sides between rounds.';
+    if (position === 'upright' && track.some((c) => c.key === 'seatPrep')) {
+      return spoken
+        ? 'Start with eyes open. Reopen them after every palm press and spread. Breathe out whenever you need to.'
+        : 'Start with eyes open. Read each round first. Reopen your eyes after the press and spread. Breathe out whenever you need to.';
+    }
     if (position === 'upright')
       return 'Sit upright with your eyes open. Rest your hands on your thighs between movements.';
     if (track[0].key !== 'arrive')

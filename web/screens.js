@@ -1,7 +1,7 @@
 import { cues } from './cues.js';
 import { icon as i } from './icons.js';
 import { renderDial } from './dial.js';
-import { totals, titleFor, currentLesson } from './course-state.js';
+import { totals, titleFor, currentLesson, nextStep } from './course-state.js';
 import { source } from './curriculum.js';
 import { cycle, additions, durations, dailyLesson } from './routine.js';
 import {
@@ -124,6 +124,17 @@ function previousRow(item, now) {
   </div>`;
 }
 function following(l, state) {
+  if (
+    !l.daily &&
+    l.classic == null &&
+    state.added.length &&
+    state.level < steps &&
+    (l.step === state.level || state.added.includes(l.step))
+  )
+    return describe(
+      state.added.find((n) => n !== l.step) ?? (l.step === state.level ? state.level + 1 : state.level),
+      state.routine,
+    );
   if ((l.classic != null && !l.daily) || l.step < state.level || (l.daily && l.previous))
     return currentLesson({ ...state, active: null, previous: null });
   if (!l.daily) return describe(l.step + 1, state.routine);
@@ -145,14 +156,18 @@ function practiceSummary(l) {
 }
 export function home(state, l, now = Date.now()) {
   const { prefs, active } = state;
-  const reviewing = l.step < state.level;
-  const repeating = reviewing && !state.added.includes(l.step);
+  const reviewing = l.step < state.level && l.step !== nextStep(state);
+  const filling = state.added.includes(l.step) && !l.daily && l.classic == null;
+  const repeating = reviewing && !filling;
   const remaining = active ? Math.ceil(l.minutes * 60 - active.elapsed) : 0;
   const plan = planFor(l, prefs);
   const resume = active ? instructionAt(plan, active.elapsed) : null;
   const waiting = active && restOnResume(plan, active.elapsed);
   const first = plan.track[0].key;
-  const prep = preparation[first];
+  const extendedWalk = plan.track.some((c) => c.key === 'walkSpace');
+  const prep = extendedWalk
+    ? 'Clear a level path for four short steps with room to turn. Stand beside your chair, facing the path.'
+    : preparation[first];
   const task = l.light && !l.previous ? practiceSummary(l) : l.aim;
   const aim = waiting
     ? 'Rest until the next instruction.'
@@ -182,11 +197,23 @@ export function home(state, l, now = Date.now()) {
   if (!active && !l.daily) {
     if (first === 'walkStart') {
       const start = l.light ? 'Stand beside your chair. ' : '';
-      orientation = start + 'Clear a level path for three steps. ' + orientation;
+      orientation =
+        start +
+        (extendedWalk
+          ? 'Clear a level path for four steps with room to turn. '
+          : 'Clear a level path for three steps. ') +
+        orientation;
     }
     if (first === 'standStart' && l.light) orientation = 'Stand beside your chair. ' + orientation;
     if (first === 'sitMove' && l.light) orientation = 'Sit upright in your chair. ' + orientation;
   }
+  const demo =
+    !active &&
+    l.advanced &&
+    !l.daily &&
+    !l.light &&
+    ['sitMove', 'standStart', 'walkStart'].includes(first) &&
+    l.enabled.length === 1;
   const repeat = !l.daily && last?.step === l.step;
   const detail = active
     ? repeating
@@ -212,11 +239,13 @@ export function home(state, l, now = Date.now()) {
          <h1>${l.title}</h1>
          ${restorePosition ? `<p class="rest">${restAt(plan, active.elapsed)}</p>` : ''}
          <p class="aim">${aim}</p>
-         <p class="setup">${orientation}</p>
+         ${filling && !active ? '<p class="setup">Added to the course. Your earlier sessions still count.</p>' : ''}
+         <p class="setup">${orientation}${demo ? ' ' + link(l.source, 'Watch John demonstrate') : ''}</p>
          <div class="actions">
            <button class="primary" data-act="start">${i('play', 18)}${action}<span class="duration">${active ? fmt(remaining) + ' left' : '<span id="amount">' + l.minutes + '</span> min'}</span></button>
            <button class="flat inspect" data-act="inspect">${i('list', 17)}Review instructions</button>
          </div>
+         ${!active && l.daily && state.added.length ? '<button class="minor" data-act="review:' + state.added[0] + '">New in the course · ' + describe(state.added[0]).title + '</button>' : ''}
          ${active ? '<button class="minor" data-act="discard">Discard paused session</button>' : reviewing ? '<button class="minor" data-act="current">Back to ' + sessionName(next).toLowerCase() + '</button>' : l.daily && (state.preview || l.short) ? dailyOptions(l) : ''}
        </div>
      </section>
@@ -252,6 +281,7 @@ export function player(state, lesson, reviewOnly = false) {
    <div class="words" aria-live="polite" aria-atomic="true">
      <p id="cue"></p>
      <p id="orientation" hidden></p>
+     <button class="link" data-act="round" hidden>Restart this round</button>
    </div>
    <div class="player-actions">
      ${btn('replay', 'Repeat current instruction', 'rotate-ccw', 'round bare', 21)}
@@ -349,15 +379,17 @@ export function progress(state, lesson, tab = 'path') {
     { minutes, sessions } = totals(log);
   const days = new Set(log.map((item) => new Date(item.date).toDateString())).size;
   const path = [];
+  const index = nextStep(state);
   const current =
-    lesson.step === level && lesson.classic == null ? lesson : describe(level, state.routine);
-  const onCourse = lesson.step === level;
-  const status = state.active?.step === level && lesson.classic == null ? 'Paused' : 'Up next';
+    lesson.step === index && lesson.classic == null ? lesson : describe(index, state.routine);
+  const onCourse = lesson.step === index;
+  const status = state.active?.step === index && lesson.classic == null ? 'Paused' : 'Up next';
   path.push(`<div class="entry current">
-      <div class="entry-no">${current.daily ? i('play', 16) : level + 1}</div>
+      <div class="entry-no">${current.daily ? i('play', 16) : index + 1}</div>
       <div><b>${current.title}</b><small>${sessionName(current)} · ${current.minutes} min</small></div>
       ${onCourse || state.active ? `<span class="now">${status}</span>` : '<button class="link" data-act="current">Return</button>'}</div>`);
   for (let n = level - 1; n >= 0; n--) {
+    if (n === index) continue;
     const l = describe(n);
     const added = state.added.includes(n);
     path.push(`<div class="entry">
@@ -386,9 +418,9 @@ export function progress(state, lesson, tab = 'path') {
     ${
       tab === 'path'
         ? `
-      ${state.added.length ? '<p class="note">A plus marks new sessions you can try without losing your place.</p>' : ''}
+      ${state.added.length ? '<p class="note">A plus marks new sessions. Earlier completions still count.</p>' : ''}
       ${path.join('')}
-      ${level === steps ? `<details><summary>Daily practice ${i('chevron-down', 16)}</summary>${rotation(state.routine)}</details>` : courseOutline(level)}
+      ${level === steps ? `<details><summary>Daily practice ${i('chevron-down', 16)}</summary>${rotation(state.routine)}</details>` : courseOutline(index)}
       `
         : `
       ${entries || '<p>Completed sessions will appear here.</p>'}
@@ -463,7 +495,7 @@ export function routinePanel(r) {
     <details id="extras"><summary>Before and after your sit <small>${l.enabled.length || 'Optional'}</small>${i('chevron-down', 16)}</summary>
       <p class="note">Try one at a time. Open each exercise for instructions and John’s demonstrations. Place your screen by the chair before walking.</p>
       ${extras}
-      <p class="note">Movement comes first. The notes follow the seated opening. Reading comes last. Finish each arm movement by lowering your hands, then rest.</p>
+      <p class="note">Movement comes first. The notes follow the seated opening. Reading comes last. Finish each round at rest. Watch the linked demonstrations before trying unfamiliar turns.</p>
       ${link(source([82, 1848]), 'See the full order')}
     </details>
     <details id="fine"><summary>As practice gets easier ${i('chevron-down', 16)}</summary>
@@ -481,7 +513,9 @@ export function routinePanel(r) {
 }
 export function notes(l, busy, prefs) {
   const plan = planFor(l, prefs);
-  const prep = preparation[plan.track[0].key];
+  const prep = plan.track.some((c) => c.key === 'walkSpace')
+    ? 'Clear a level path for four short steps. Leave room to turn at both ends. Stand beside the chair.'
+    : preparation[plan.track[0].key];
   const supported = plan.track[0].key === 'arrive';
   const sequence = plan.track
     .map((c) => `<li><time>${fmt(c.at)}</time><span>${c.text}</span></li>`)
@@ -517,7 +551,7 @@ export function notes(l, busy, prefs) {
          : `<p>Keep the balance you find. If you need back support, finish centering first, then lean back just enough to ease the strain.</p>
           ${!plan.spoken ? '<p>The voice guides this exercise with eyes closed so you can find balance by feel. With text, keep looking softly at the screen.</p>' : ''}`
      }
-     <p>${!l.daily && !l.previous ? l.hint : 'If you lose your place, feel your belly move with each breath until the next cue.'}</p>
+     <p>${!l.daily && !l.previous ? l.hint : 'If you lose your place during movement, finish at rest. During the sit, follow one breath at the belly.'}</p>
    </div>
    ${sections}
    <details><summary>${i('audio-lines', 17)}Preview the prompts ${i('chevron-down', 17)}</summary>

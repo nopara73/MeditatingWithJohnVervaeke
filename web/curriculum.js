@@ -1,3 +1,4 @@
+import { followThrough } from './follow-through.js';
 import { foundations } from './foundations.js';
 import { goodwill, inquiry } from './attention.js';
 import { transfer, depth } from './depth.js';
@@ -17,6 +18,7 @@ const videos = {
   36: 'O8rZNE0hVyA',
   45: 'j_dUgJCja48',
   55: 'OWiANJeO_yc',
+  59: '7r4nA5fBTzQ',
   65: 'H9-OOklMJCY',
   74: 'XEwIXVhK3p4',
   82: 'pBn_Sqv5N_g',
@@ -40,5 +42,10 @@ const chapters = [
   ['A complete routine', whole],
 ];
 export const course = chapters
-  .flatMap(([chapter, skills]) => skills.map((lesson) => ({ ...lesson, chapter })))
+  .flatMap(([chapter, skills]) =>
+    skills.flatMap((lesson) => [
+      { ...lesson, chapter },
+      ...(followThrough[lesson.key] ?? []).map((next) => ({ ...next, chapter, newForm: true })),
+    ]),
+  )
   .map((l, index) => ({ ...l, index, source: source(l.source) }));

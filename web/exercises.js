@@ -1,5 +1,6 @@
-// These are short, optional versions of the later exercises. Their time is
-// additional to the sit. A change of posture always gets its own transition.
+import { fullWalk, continuousStand, fullSeat } from './forms.js';
+// The introductory drills also serve saved timers from earlier releases.
+// New daily routines use the complete sequences below.
 const descriptions = [
   {
     id: 'walk',
@@ -157,7 +158,87 @@ const blocks = {
   ],
   read: readingSequence,
 };
-export const additions = descriptions.map((a) => ({ ...a, cues: blocks[a.id] }));
+// The earlier blocks remain available for introductory drills and old timers.
+export const compactAdditions = descriptions.map((a) => ({ ...a, cues: blocks[a.id] }));
+export const continuousVoice = {
+  minutes: 5,
+  cues: [
+    [0, 'toneBegin'],
+    [22, 'toneLimit'],
+    [44, 'toneShape'],
+    [69, 'toneShapeHigh'],
+    [91, 'toneCheck'],
+    [114, 'toneStream'],
+    [192, 'toneEndless'],
+    [267, 'toneSense'],
+  ],
+};
+export const fullReading = {
+  minutes: 7,
+  cues: [
+    [0, 'readStart'],
+    [22, 'readIntent'],
+    [50, 'readCatch'],
+    [77, 'readBody'],
+    [105, 'readLive'],
+    [133, 'readChange'],
+    [161, 'proseCatch'],
+    [188, 'proseBody'],
+    [215, 'proseLive'],
+    [242, 'proseChange'],
+    [269, 'readAgainBoth'],
+    [296, 'readSecond'],
+    [321, 'bookBody'],
+    [346, 'readTogether'],
+    [368, 'readChoose'],
+    [390, 'readThanks'],
+    [410, 'readEnd'],
+  ],
+};
+const advanced = {
+  walk: {
+    ...fullWalk,
+    intro:
+      'Clear a level path for four small steps with room to turn at each end. Practise the inward turn, then add the alternating brushes. Return to the chair before reading.',
+    demos: [
+      [82, 312, 'Weight transfer'],
+      [85, 161, 'Turn across the path'],
+      [91, 243, 'Coordinate the arms'],
+      [91, 445, 'Change hands'],
+      [91, 645, 'Turn with the arms'],
+    ],
+  },
+  stand: {
+    ...continuousStand,
+    intro:
+      'Begin in the springy stance. Link the rounded arms, warmth, rising arc, openings, eight breaths of reeling and four closing sweeps. End with your arms at rest.',
+    demos: [
+      [55, 267, 'Stance'],
+      [55, 431, 'Contact and the rising arc'],
+      [55, 605, 'Opening with sound'],
+      [55, 810, 'Turn and exchange hands'],
+      [59, 611, 'The four pairs'],
+      [55, 916, 'Closing sweeps'],
+    ],
+  },
+  seated: {
+    ...fullSeat,
+    intro:
+      'Begin with four rounds of opening and gathering. Move down through five levels with the hands and seven with attention. Release the breath whenever you need to. Stop and breathe normally if lightheaded.',
+  },
+  voice: {
+    ...continuousVoice,
+    intro:
+      'Sing the low and high notes on consecutive breaths. Keep a comfortable pitch. Stop the sound and breathe normally if lightheaded.',
+  },
+  read: {
+    ...fullReading,
+    intro:
+      'Read both passages aloud. Revisit the poem in light of the prose, then the prose in light of the poem. Bring one insight into your day.',
+  },
+};
+export const additions = descriptions.map((a) => ({ ...a, ...advanced[a.id] }));
+export const additionalMinutes = additions.reduce((sum, a) => sum + a.minutes, 0);
 export const quietSit = [
   [14, 'settle'],
   [30, 'balanceRecall'],
@@ -180,17 +261,22 @@ export const seatedPractice = [
   [674, 'quiet', 'learn'],
 ];
 
-export function exercises(sit, ids, overrides = {}, readingIndex = 0) {
-  const enabled = additions
+export function exercises(sit, ids, overrides = {}, readingIndex = 0, compact = false) {
+  const enabled = compactAdditions
     .filter((a) => ids.includes(a.id))
-    .map((a) => ({ ...a, cues: overrides[a.id] ?? a.cues }));
+    .map((a) => {
+      const script = overrides[a.id];
+      if (Array.isArray(script) || compact) return { ...a, cues: script ?? a.cues, compact: true };
+      if (script) return { ...a, ...script };
+      return additions.find((item) => item.id === a.id);
+    });
   const sequence = [],
     sections = [];
   let offset = 0;
   function append(a, lastStanding = false) {
     sections.push({ start: offset, title: a.title });
     for (const [at, key, mode] of a.cues)
-      sequence.push([offset + (lastStanding ? Math.round(at * 0.85) : at), key, mode]);
+      sequence.push([offset + (lastStanding && a.compact ? Math.round(at * 0.85) : at), key, mode]);
     offset += a.minutes * 60;
     if (lastStanding) sequence.push([offset - 30, 'sitDown']);
   }
@@ -202,7 +288,7 @@ export function exercises(sit, ids, overrides = {}, readingIndex = 0) {
   const read = enabled.find((a) => a.id === 'read');
   sections.push({ start, title: 'Settle into the chair' });
   sequence.push([start, 'upright']);
-  const shift = (at) => at + start + (sound && at >= 296 ? 120 : 0);
+  const shift = (at) => at + start + (sound && at >= 296 ? sound.minutes * 60 : 0);
   // After the four foundations, sounds lead back into unhurried observation.
   if (sound) {
     offset = start + 296;
@@ -211,7 +297,7 @@ export function exercises(sit, ids, overrides = {}, readingIndex = 0) {
   for (const [at, key, mode] of sit.sequence) sequence.push([shift(at), key, mode]);
   for (const s of sit.sections ?? []) if (s.start > 0) sections.push({ ...s, start: shift(s.start) });
   sections.sort((a, b) => a.start - b.start);
-  offset = start + sit.minutes * 60 + (sound ? 120 : 0);
+  offset = start + sit.minutes * 60 + (sound ? sound.minutes * 60 : 0);
   const reading = read ? { start: offset, pair: readings[readingIndex % readings.length] } : null;
   if (read) append(read);
   sequence.sort(([a], [b]) => a - b);

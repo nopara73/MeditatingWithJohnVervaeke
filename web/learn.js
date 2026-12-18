@@ -1,4 +1,14 @@
-import { planFor, instructionAt, cueAt, fmt, steps, setup, restAt, restOnResume } from './protocol.js';
+import {
+  planFor,
+  instructionAt,
+  cueAt,
+  fmt,
+  steps,
+  sessions,
+  setup,
+  restAt,
+  restOnResume,
+} from './protocol.js';
 import { currentLesson, readState, save, complete, key, clearHistory, restore } from './course-state.js';
 import { routineSettings, additions, durations, cycle } from './routine.js';
 import {
@@ -120,6 +130,9 @@ function displayCue(plan, index, animate = false) {
   const instruction = instructionAt(plan, at);
   const resting =
     !inspection && plan.track[index].movement && (session.start === null || session.waitAt === index);
+  const restart = $('[data-act="round"]');
+  restart.hidden =
+    !resting || (plan.track[index + 1]?.at ?? at) - at < 90 || !restOnResume(plan, elapsed(), index);
   $('#phase').textContent = resting ? 'Rest between movements' : instruction.title;
   $('#position').textContent = 'Instruction ' + (index + 1) + ' of ' + plan.track.length;
   $('[data-act="previous"]').disabled = index === 0;
@@ -128,7 +141,7 @@ function displayCue(plan, index, animate = false) {
   $('.playing').classList.toggle('reading', reading);
   $('#passage').hidden = !reading;
   if (reading) {
-    const second = at >= plan.reading.change;
+    const second = at >= plan.reading.change && !(at >= plan.reading.revisit && at < plan.reading.reply);
     $('#passage').textContent = plan.reading.pair[second ? 1 : 0];
   }
   $('#cue').textContent = resting ? restAt(plan, at) : instruction.text;
@@ -176,15 +189,17 @@ function playerControls(plan) {
       : setup(plan, session.offset);
   }
 }
-function inspect(index) {
-  const plan = inspection?.plan ?? session?.plan ?? planFor(lesson(), state.prefs);
+function inspect(index, shared = null) {
+  const plan = inspection?.plan ?? session?.plan ?? planFor(shared ?? lesson(), state.prefs);
   if (index < 0 || index >= plan.track.length) return;
   if (!inspection) {
     if (session) {
       pause();
       if (!session) return;
     } else {
-      app.innerHTML = player(state, lesson(), true);
+      app.innerHTML = player(state, shared ?? lesson(), true);
+      if (shared)
+        document.title = shared.title + ' · Instruction review · Meditating with John Vervaeke';
       window.scrollTo(0, 0);
       if (location.hash !== '#instructions') history.pushState(null, '', '#instructions');
     }
@@ -502,6 +517,20 @@ function act(action, el) {
       el.setAttribute('aria-checked', String(p[arg]));
       if (arg === 'bells' && p.bells) audio.preview(p, 'bell');
       break;
+    case 'round': {
+      if (!session || inspection) return;
+      const { plan } = session,
+        t = elapsed();
+      const i = cueAt(plan, t),
+        start = plan.track[i].at;
+      if (!restOnResume(plan, t, i) || (plan.track[i + 1]?.at ?? start) - start < 90) return;
+      pause();
+      session.offset = start;
+      checkpoint();
+      resume();
+      $('[data-act="pause"]').focus({ preventScroll: true });
+      break;
+    }
     case 'pause':
       if (session.start === null) resume();
       else pause();
@@ -709,7 +738,18 @@ window.addEventListener('storage', (e) => {
 if (location.pathname.endsWith('/review.html'))
   history.replaceState(null, '', './course.html#instructions');
 render();
-if (location.hash === '#instructions') inspect(0);
+// A link to a demonstration can look ahead without selecting a lesson,
+// starting a timer or replacing an unfinished practice.
+const query = new URLSearchParams(location.search);
+const shared =
+  location.pathname.endsWith('/start.html') &&
+  query.has('review') &&
+  sessions.find((l) => !l.light && l.key === query.get('review'));
+if (shared) {
+  history.replaceState(null, '', './start.html#instructions');
+  const index = planFor(shared, state.prefs).track.findIndex((c) => c.key === query.get('cue'));
+  inspect(Math.max(0, index), shared);
+} else if (location.hash === '#instructions') inspect(0);
 else if (location.hash === '#session')
   history.replaceState(null, '', location.pathname + location.search);
 if (
