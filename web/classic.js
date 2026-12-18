@@ -1,4 +1,4 @@
-// Immutable snapshot of the course through 3.5. An old slot number alone
+// Preserve the session IDs and timestamps through 3.5. An old slot number alone
 // must never turn a paused sit into one of the new exercises.
 import { source } from './curriculum.js';
 import { dailyLesson } from './routine.js';
@@ -34,12 +34,12 @@ const recordings = [
   ['Stay with your breath', 2, '14 settle,28 breathA'],
   ['Name the thought', 3, '14 settle,33 breathA,53 nameA,84 nameB,115 nameC,142 breathC'],
   ['Notice when you drift', 3, '14 settle,33 breathA,53 nameA,84 nameB,142 breathC'],
-  ['Find your balance', 4, '14 settle,29 seatA,46 seatB,81 seatC,118 welcome,145 breathA,191 reset'],
-  ['Settle back into the chair', 4, '14 settle,29 seatA,46 seatB,81 seatC,145 breathA,191 reset'],
+  ['Find your balance', 4, '14 settle,29 seatA,46 seatB,81 seatC,118 centerFeel,145 breathA,191 reset'],
+  ['Feel the weight of your hips', 4, '14 settle,29 seatA,46 seatB,81 seatC,145 breathA,191 reset'],
   [
     'Scan down three lines',
     5,
-    '14 settle,30 centre,47 welcome,64 scanA,96 release,127 scanB,168 scanC,208 ground,248 breathA',
+    '14 settle,30 centre,47 centerFeel,64 scanA,96 release,127 scanB,168 scanC,208 ground,248 breathA',
   ],
   [
     'Trace the three lines',
@@ -49,7 +49,7 @@ const recordings = [
   [
     'Widen your attention',
     6,
-    '14 settle,30 centre,47 welcome,64 scanA,84 scanB,111 scanC,135 release,158 ground,185 fieldA,230 fieldB,265 fieldC,310 rhythm',
+    '14 settle,30 centre,47 centerFeel,64 scanA,84 scanB,111 scanC,135 release,158 ground,185 fieldA,230 fieldB,265 fieldC,310 rhythm',
   ],
   [
     'Feel the whole breath',
@@ -59,7 +59,7 @@ const recordings = [
   [
     'Count full breaths',
     7,
-    '14 settle,30 centre,47 welcome,64 scanA,84 scanB,111 scanC,135 release,158 ground,185 rhythm,224 tallyA,279 tallyB,327 tallyC,368 tallyB',
+    '14 settle,30 centre,47 centerFeel,64 scanA,84 scanB,111 scanC,135 release,158 ground,185 rhythm,224 tallyA,279 tallyB,327 tallyC,368 tallyB',
   ],
   [
     'Keep the count',
@@ -69,7 +69,7 @@ const recordings = [
   [
     'Compare two breaths',
     8,
-    '14 settle,30 centre,47 welcome,64 scanA,84 scanB,111 scanC,135 release,158 ground,185 rhythm,224 tallyA,278 freshA,319 freshB,363 freshC,418 freshC',
+    '14 settle,30 centre,47 centerFeel,64 scanA,84 scanB,111 scanC,135 release,158 ground,185 rhythm,224 tallyA,278 freshA,319 freshB,363 freshC,418 freshC',
   ],
   [
     'Notice the pace',
@@ -79,7 +79,7 @@ const recordings = [
   [
     'Put the opening together',
     9,
-    '14 settle,30 centre,47 welcome,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,367 alert,408 steady,450 quiet',
+    '14 settle,30 centre,47 centerFeel,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,367 alert,408 steady,450 quiet',
   ],
   [
     'Follow the opening sequence',
@@ -89,7 +89,7 @@ const recordings = [
   [
     'Wish yourself well',
     10,
-    '14 settle,30 centre,47 welcome,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,360 selfA,405 selfB,458 selfRole,502 selfC,548 selfA',
+    '14 settle,30 centre,47 centerFeel,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,360 selfA,405 selfB,458 selfRole,502 selfC,548 selfA',
   ],
   [
     'Leave a breath between wishes',
@@ -99,7 +99,7 @@ const recordings = [
   [
     'Picture a friend',
     10,
-    '14 settle,30 centre,47 welcome,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,354 selfA,407 closeA,450 closeB,489 closeC,542 closeA',
+    '14 settle,30 centre,47 centerFeel,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,354 selfA,407 closeA,450 closeB,489 closeC,542 closeA',
   ],
   [
     'Keep your friend in mind',
@@ -109,7 +109,7 @@ const recordings = [
   [
     'Picture a passerby',
     11,
-    '14 settle,30 centre,47 welcome,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,354 selfA,404 closeA,456 strangerA,501 strangerB,547 strangerC,597 roles',
+    '14 settle,30 centre,47 centerFeel,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,354 selfA,404 closeA,456 strangerA,501 strangerB,547 strangerC,597 roles',
   ],
   [
     'Wish a stranger well',
@@ -119,7 +119,7 @@ const recordings = [
   [
     'After a disagreement',
     11,
-    '14 settle,30 centre,47 welcome,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,350 selfA,391 closeA,429 strangerA,467 frictionA,505 frictionB,557 frictionC,603 breathA',
+    '14 settle,30 centre,47 centerFeel,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,350 selfA,391 closeA,429 strangerA,467 frictionA,505 frictionB,557 frictionC,603 breathA',
   ],
   [
     'Picture an ordinary moment',
@@ -129,7 +129,7 @@ const recordings = [
   [
     'Include your whole town',
     12,
-    '14 settle,30 centre,47 welcome,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,350 selfA,389 closeA,432 strangerA,466 frictionA,491 frictionB,516 frictionC,531 everyoneA,571 room,611 everyoneB,662 everyoneC',
+    '14 settle,30 centre,47 centerFeel,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,350 selfA,389 closeA,432 strangerA,466 frictionA,491 frictionB,516 frictionC,531 everyoneA,571 room,611 everyoneB,662 everyoneC',
   ],
   [
     'Extend the wish',
@@ -139,7 +139,7 @@ const recordings = [
   [
     'Stay with one question',
     12,
-    '14 settle,30 centre,47 welcome,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,360 askA,409 askB,477 askC,540 askD,596 askA,659 askE',
+    '14 settle,30 centre,47 centerFeel,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,360 askA,409 askB,477 askC,540 askD,596 askA,659 askE',
   ],
   [
     'Wait for an answer',
@@ -149,7 +149,7 @@ const recordings = [
   [
     'Trace the pressure',
     12,
-    '14 settle,30 centre,47 welcome,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,360 senseA,424 senseB,492 senseC,551 senseD,604 process,660 recall',
+    '14 settle,30 centre,47 centerFeel,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,360 senseA,424 senseB,492 senseC,551 senseD,604 process,660 recall',
   ],
   [
     'Feel your hand at rest',
@@ -159,7 +159,7 @@ const recordings = [
   [
     'Notice a feeling',
     13,
-    '14 settle,30 centre,47 welcome,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,371 moodA,427 moodB,478 moodC,538 recall,588 moodA,660 moodD,719 recall',
+    '14 settle,30 centre,47 centerFeel,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,371 moodA,427 moodB,478 moodC,538 recall,588 moodA,660 moodD,719 recall',
   ],
   [
     'Follow a feeling',
@@ -169,7 +169,7 @@ const recordings = [
   [
     'Listen to a thought',
     13,
-    '14 settle,30 centre,47 welcome,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,370 changeA,427 changeB,487 changeC,548 witness,608 changeA,675 investigate,725 recall',
+    '14 settle,30 centre,47 centerFeel,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,370 changeA,427 changeB,487 changeC,548 witness,608 changeA,675 investigate,725 recall',
   ],
   [
     'Hear the words form',
@@ -179,7 +179,7 @@ const recordings = [
   [
     'Notice your jaw',
     14,
-    '14 settle,30 centre,47 welcome,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,365 changeA,426 responseA,482 responseB,533 responseC,593 spots,658 investigate,709 witness,771 recall',
+    '14 settle,30 centre,47 centerFeel,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,365 changeA,426 responseA,482 responseB,533 responseC,593 spots,658 investigate,709 witness,771 recall',
   ],
   [
     'Feel the jaw at rest',
@@ -189,7 +189,7 @@ const recordings = [
   [
     'Pause before replying',
     14,
-    '14 settle,30 centre,47 welcome,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,365 investigate,426 spots,493 recall,566 lifeA,627 lifeB,690 lifeC,748 steady,799 bridge',
+    '14 settle,30 centre,47 centerFeel,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,365 investigate,426 spots,493 recall,566 lifeA,627 lifeB,690 lifeC,748 steady,799 bridge',
   ],
   [
     'Wait for the last word',
@@ -199,7 +199,7 @@ const recordings = [
   [
     'Count new thoughts',
     15,
-    '14 settle,30 centre,47 welcome,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,356 investigate,407 recall,455 passA,528 passB,596 passC,679 passA,746 passB,808 passC,860 intention',
+    '14 settle,30 centre,47 centerFeel,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,356 investigate,407 recall,455 passA,528 passB,596 passC,679 passA,746 passB,808 passC,860 intention',
   ],
   [
     'Count each thought once',
@@ -209,7 +209,7 @@ const recordings = [
   [
     'Notice the pause',
     15,
-    '14 settle,30 centre,47 welcome,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,354 investigate,404 passA,467 passB,527 spaceA,588 allow,660 spaceB,720 spaceC,787 before,860 bridge',
+    '14 settle,30 centre,47 centerFeel,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,354 investigate,404 passA,467 passB,527 spaceA,588 allow,660 spaceB,720 spaceC,787 before,860 bridge',
   ],
   [
     'Listen between thoughts',
@@ -219,7 +219,7 @@ const recordings = [
   [
     'Catch the first hint',
     15,
-    '14 settle,30 centre,47 welcome,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,360 investigate,420 spots,476 passA,549 spaceA,614 allow,669 before,741 fallback,802 spaceB,860 use',
+    '14 settle,30 centre,47 centerFeel,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,360 investigate,420 spots,476 passA,549 spaceA,614 allow,669 before,741 fallback,802 spaceB,860 use',
   ],
   [
     'Notice a thought forming',
@@ -229,7 +229,7 @@ const recordings = [
   [
     'Widen your concern',
     15,
-    '14 settle,30 centre,47 welcome,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,354 selfA,397 selfRole,442 closeA,480 closeC,525 strangerA,571 roles,607 frictionA,635 frictionB,670 frictionC,694 everyoneA,746 wider,799 everyoneC,860 help',
+    '14 settle,30 centre,47 centerFeel,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,354 selfA,397 selfRole,442 closeA,480 closeC,525 strangerA,571 roles,607 frictionA,635 frictionB,670 frictionC,694 everyoneA,746 wider,799 everyoneC,860 help',
   ],
   [
     'Include everyone',
@@ -239,7 +239,7 @@ const recordings = [
   [
     'Change direction',
     18,
-    '14 settle,30 centre,47 welcome,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,350 selfA,388 closeA,428 everyoneA,472 everyoneC,505 passA,559 spaceA,603 switchA,636 switchB,683 switchC,742 switchSlow,804 switchFree,865 switchRest,933 switchLong,1040 listen',
+    '14 settle,30 centre,47 centerFeel,64 scanA,84 scanB,111 scanC,135 release,158 ground,186 rhythm,222 tallyA,260 soft,303 reset,350 selfA,388 closeA,428 everyoneA,472 everyoneC,505 passA,559 spaceA,603 switchA,636 switchB,683 switchC,742 switchSlow,804 switchFree,865 switchRest,933 switchLong,1040 listen',
   ],
   [
     'Switch with each breath',

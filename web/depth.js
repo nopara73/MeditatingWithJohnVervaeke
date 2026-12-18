@@ -4,14 +4,15 @@ const watch = [
   ...independent,
   [397, 'arise'],
   [493, 'curiosity'],
-  [561, 'enough', extra],
+  [532, 'inquire'],
+  [583, 'enough'],
   [631, 'recall'],
 ];
 const handoff = (key, title, practiceTitle, aim, why, practiceAim, scene, action) =>
   skill(
     key,
     15,
-    [26, 1397],
+    [26, { help: 530, want: 683, contact: 982, escape: 1314 }[key]],
     title,
     practiceTitle,
     aim,
@@ -33,7 +34,7 @@ export const transfer = [
   skill(
     'life',
     15,
-    [26, 340],
+    [26, 960],
     'Pause before replying',
     'Wait for the last word',
     'Recall an ordinary conversation. Practise hearing the last word before starting your reply.',
@@ -52,7 +53,7 @@ export const transfer = [
   skill(
     'return',
     15,
-    [26, 2862],
+    [26, 2935],
     'Bring a conversation back',
     'Rehearse one small repair',
     'Recall your last conversation. Notice what you heard before you started to reply.',
@@ -84,7 +85,7 @@ export const transfer = [
     'Notice the urge to buy',
     'Find the need behind a purchase',
     'Recall the last thing you wanted to buy. Notice what wanting it felt like.',
-    'Carry the pause into your next purchase. Notice the need the item is meant to meet.',
+    'A purchase can stand for something else, like a sense of belonging. Notice the need and whether the thing would meet it.',
     'Name the need before making a purchase.',
     'objectLife',
     'objectAct',
@@ -94,7 +95,7 @@ export const transfer = [
     'Notice an assumption about closeness',
     'Pause before reaching out',
     'Recall a comfortable moment of closeness. Notice what you assumed the other person wanted.',
-    'In an intimate relationship, attention includes checking that contact is welcome. Keep the memory ordinary and comfortable.',
+    'Bring the same attention to sexuality. Notice your desire, check your assumptions and respect what the other person wants.',
     'Picture pausing and asking before making contact.',
     'closeLife',
     'closeAct',
@@ -104,7 +105,7 @@ export const transfer = [
     'Notice the wish to switch off',
     'Recognise what you want to escape',
     'Recall a moment you reached for a distraction. Notice the feeling that came just before it.',
-    'This applies the question about changing your state of mind to a familiar habit. Attend to the purpose of that change.',
+    'When you seek a change of state, notice what you hope to learn and what you might be avoiding. Start with an everyday distraction.',
     'Notice what you want to leave behind before deciding what to do.',
     'escapeLife',
     'escapeAct',
@@ -123,19 +124,21 @@ export const transfer = [
   ),
 ];
 
-const investigate = [...opening, [404, 'arise'], [476, 'curiosity'], [539, 'enough', extra]];
+const investigate = [...opening, [404, 'arise'], [476, 'curiosity'], [515, 'inquire'], [554, 'enough']];
 const count = [...investigate, [600, 'passA'], [665, 'passB', extra]];
 const gap = [
   ...independent,
   [395, 'investigate'],
+  [443, 'enough'],
   [474, 'passA'],
   [548, 'spaceA'],
-  [609, 'allow', extra],
+  [609, 'allow'],
 ];
 const broad = [
   ...independent,
-  [360, 'selfA'],
-  [417, 'closeA'],
+  [354, 'openRoles'],
+  [386, 'selfA'],
+  [429, 'closeA'],
   [469, 'everyoneA'],
   [515, 'wider'],
   [554, 'openWish'],
@@ -160,7 +163,7 @@ export const depth = [
     [31, 615],
     'Notice the pause',
     'Let a thought finish',
-    'At the cue, drop the count and notice the interval before the next thought starts.',
+    'Count until you can feel the pause between thoughts. Then let the number go and stay with the pause.',
     'When two thoughts run together, notice where one ends. There is no need to manufacture silence.',
     'Let the next thought come without trying to lengthen the pause.',
     'spaceA',
@@ -173,7 +176,7 @@ export const depth = [
     'Bring quiet to the foreground',
     'Keep breathing in the background',
     'Let the space between thoughts become clearer than the breath. Keep sensing your belly in the background.',
-    'Let thoughts arrive freely. Return to one breath whenever a thought carries you away.',
+    'Let thoughts arrive freely. If a thought carries you away, name it, watch it change and follow the breath until steady.',
     'Feel the breath in the background as each pause comes into view.',
     'gapLook',
     [...gap, [663, 'gapLook'], [741, 'gapEase', extra], [824, 'gapBack']],
@@ -188,7 +191,7 @@ export const depth = [
     'Notice how the pause changes. Distinguish its beginning from its end. Include your reaction when you notice it.',
     'Notice the urge to fill a pause, then watch what changes.',
     'gapFeel',
-    [...gap, [651, 'gapFeel'], [723, 'gapUrge'], [802, 'inquire'], [879, 'gapBack']],
+    [...gap, [651, 'gapFeel'], [723, 'gapUrge'], [802, 'gapParts'], [879, 'gapBack']],
   ),
   skill(
     'observe',
@@ -197,10 +200,10 @@ export const depth = [
     'Catch the first hint',
     'Let the next thought form',
     'Notice what appears before the next thought becomes words.',
-    'Stay with the first hint for as long as it is there. If a story takes over, name it once and return to a full breath.',
+    'Stay with the first hint for as long as it is there. If a story takes over, explore how it changes. Settle back on the breath before you begin again.',
     'Let a thought develop in its own time. Come back when you get carried away.',
     'before',
-    [...gap, [654, 'before'], [740, 'gapInquire'], [827, 'fallback', extra], [913, 'use']],
+    [...gap, [654, 'before'], [740, 'gapInquire'], [827, 'fallback'], [913, 'use']],
     {
       quietPass: {
         title: 'Observe thoughts on your own',
@@ -257,11 +260,11 @@ export const depth = [
   skill(
     'sustain',
     20,
-    [36, 702],
-    'Switch without the words',
+    [36, 881],
+    'Let both stay in view',
     'Recover a steady rhythm',
-    'Let the words fade. Keep the wish on the in-breath and attend to the interval on the out-breath.',
-    'Return to a plain breath any time you lose the rhythm. Let both parts get familiar before trying to keep one in the background.',
+    'Let the words fade. As you breathe out, notice whether goodwill remains. As you breathe in, notice whether the quiet stays.',
+    'As switching gets easier, one experience may stay in the background as the other comes forward. Leave it alone if the two stay separate.',
     'Keep each turn easy. Return to the rhythm after a distraction.',
     'switchSlow',
     [
@@ -270,15 +273,25 @@ export const depth = [
       [841, 'switchSlow'],
       [925, 'switchC'],
       [995, 'switchRest'],
-      [1111, 'switchLong', extra],
+      [1035, 'togetherA'],
+      [1072, 'togetherB'],
+      [1111, 'togetherC'],
       [1160, 'bridge'],
     ],
     {
       quietPass: {
         title: 'Keep the rhythm on your own',
-        practiceAim: 'Practise changing direction for a longer stretch without reminders.',
+        practiceAim:
+          'Notice whether quiet remains as you open out, and goodwill as you turn inward. Let the two overlap if that comes easily.',
         focusAt: 768,
-        sequence: [...prepare, [768, 'switchSlow'], [1148, 'returnRoom']],
+        sequence: [
+          ...prepare,
+          [768, 'switchSlow'],
+          [865, 'togetherA'],
+          [946, 'togetherB'],
+          [1048, 'togetherC'],
+          [1148, 'returnRoom'],
+        ],
       },
     },
   ),

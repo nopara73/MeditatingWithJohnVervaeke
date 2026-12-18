@@ -80,14 +80,11 @@ function dailyPreview(l) {
 // Show the first physical task before a mixed routine. The seated goal
 // belongs in the guide until the learner has returned to the chair.
 const preparation = {
-  upright: cues.upright,
   walkStart:
     'Clear a level path for three small steps. Stand beside your chair facing the path, arms loose at your sides.',
-  standStart: 'Stand beside your chair with your feet hip width apart. Let your arms hang loosely.',
-  sitMove:
-    'Sit back in your chair with your feet flat. Rest both hands on your thighs between movements.',
-  toneStart:
-    'Sit back in your chair, feet flat and hands resting on your thighs. Wait for the cue to sing.',
+  standStart: 'Stand beside your chair with your feet shoulder width apart. Let your arms hang loosely.',
+  sitMove: 'Sit upright with your feet flat. Rest both hands on your thighs between movements.',
+  toneStart: 'Sit upright, feet flat and hands resting on your thighs. Wait for the cue to sing.',
 };
 // Use calendar days on this device. Elapsed hours give the wrong answer
 // after midnight and across daylight-saving changes.
@@ -183,14 +180,12 @@ export function home(state, l, now = Date.now()) {
   const number = l.daily ? l.day + 1 : (l.classic ?? l.step) + 1;
   let orientation = setup(plan, active?.elapsed);
   if (!active && !l.daily) {
-    if (first === 'upright' && l.key !== 'balance')
-      orientation = 'Start upright, just clear of the backrest. ' + orientation;
     if (first === 'walkStart') {
       const start = l.light ? 'Stand beside your chair. ' : '';
       orientation = start + 'Clear a level path for three steps. ' + orientation;
     }
     if (first === 'standStart' && l.light) orientation = 'Stand beside your chair. ' + orientation;
-    if (first === 'sitMove' && l.light) orientation = 'Sit back in your chair. ' + orientation;
+    if (first === 'sitMove' && l.light) orientation = 'Sit upright in your chair. ' + orientation;
   }
   const repeat = !l.daily && last?.step === l.step;
   const detail = active
@@ -487,6 +482,7 @@ export function routinePanel(r) {
 export function notes(l, busy, prefs) {
   const plan = planFor(l, prefs);
   const prep = preparation[plan.track[0].key];
+  const supported = plan.track[0].key === 'arrive';
   const sequence = plan.track
     .map((c) => `<li><time>${fmt(c.at)}</time><span>${c.text}</span></li>`)
     .join('');
@@ -508,17 +504,19 @@ export function notes(l, busy, prefs) {
    <div class="lesson-prep">
      ${
        prep
-         ? plan.track[0].key === 'upright'
-           ? `<h3>Before you move</h3><p>${prep}</p>
-           <h3>After both weight shifts</h3>`
-           : `<h3>Start with ${plan.sections[0].title.toLowerCase()}</h3>
+         ? `<h3>Start with ${plan.sections[0].title.toLowerCase()}</h3>
        <p>${prep} ${setup(plan)}</p>
        <h3>When the seated practice begins</h3>`
          : '<h3>Getting ready</h3>'
      }
-     ${l.aim !== cues.arrive || l.light ? `<p>${cues.arrive}</p>` : ''}
-     <p>${setup(plan, plan.sitStart - 1)}</p>
-     <p>When seated, let your thighs carry the weight of your hands. If you feel yourself bracing, relax your shoulders and let the backrest support you.</p>
+     ${supported ? (l.aim !== cues.arrive || l.light ? `<p>${cues.arrive}</p>` : '') : `<p>${cues.upright}</p>`}
+     <p>${setup(plan, Math.max(0, plan.sitStart - 1))}</p>
+     ${
+       supported
+         ? '<p>Let your thighs carry the weight of your hands. Let the backrest support you.</p>'
+         : `<p>Keep the balance you find. If you need back support, finish centering first, then lean back just enough to ease the strain.</p>
+          ${!plan.spoken ? '<p>The voice guides this exercise with eyes closed so you can find balance by feel. With text, keep looking softly at the screen.</p>' : ''}`
+     }
      <p>${!l.daily && !l.previous ? l.hint : 'If you lose your place, feel your belly move with each breath until the next cue.'}</p>
    </div>
    ${sections}
@@ -547,8 +545,10 @@ export function about(lesson) {
     <p>This independent adaptation starts with a two-minute exercise. The first three sessions follow the same breath exercise with fewer prompts each time. Each new skill has a guided session and a quieter one. Some sequences get a third sit with even fewer prompts.</p>
     <p>Each finished session saves your place. After session ${steps}, daily practice starts at 15 minutes.</p>
     <p>You’ll learn to balance, trace three paths down the body, widen attention and follow each breath. The later sessions build on those four skills.</p>
-    <p>For the seated practice, your hands rest on your thighs. You follow the movement of your belly as you breathe. We use a chair with a backrest for support.</p>
+    <p>For the seated practice, your hands rest on your thighs. You follow the movement of your belly as you breathe. The first three sessions use the backrest. From session 4, find your balance and keep it as you sit.</p>
     <p>The timing, short readings and movement sequences are adaptations. Willow and Cedar are synthetic voices.</p>
+    ${link(source([1, 606]), 'How to find and remember your balance')}
+    ${link(source([1, 381]), 'When to use the backrest')}
     ${link(source([1, 470]), 'John on resting your hands')}
     ${link(source([1, 923]), 'John on following the breath')}
     ${link(source([1, 1224]), 'John closes his eyes for the sit')}

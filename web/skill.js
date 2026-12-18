@@ -47,7 +47,7 @@ export const flowing = [...grounded, [302, 'wholeFlow'], [348, 'flowReset', extr
 // Use the shorter reminders only once all twelve stops have been taught.
 export const opening = [
   ...settle,
-  [30, 'centerAgain'],
+  [30, 'balanceRecall'],
   [50, 'centerFeel', extra],
   [70, 'frontMap'],
   [109, 'backMap'],
@@ -60,8 +60,10 @@ export const opening = [
 ];
 export const independent = [
   ...settle,
-  [30, 'ownOpen'],
-  [62, 'pauseRoot', extra],
+  [30, 'balanceRecall'],
+  [54, 'centerFeel', extra],
+  [75, 'ownOpen'],
+  [112, 'pauseRoot', extra],
   [182, 'rootShort', extra],
   [221, 'ownFlow'],
   [281, 'ownWatch'],

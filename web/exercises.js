@@ -8,7 +8,7 @@ const descriptions = [
     intro:
       'Clear a level path for three small steps. Look along the path. Stop and turn in small steps at each end. Finish beside the chair, facing the path, before reading.',
     demos: [
-      [82, 86, 'First steps'],
+      [82, 191, 'First steps'],
       [84, 128, 'Turning'],
       [85, 88, 'Footwork'],
       [91, 83, 'Adding the arms'],
@@ -19,9 +19,9 @@ const descriptions = [
     title: 'Standing movement',
     minutes: 4,
     intro:
-      'Stand beside the chair with your eyes open. Each time you lift your hands, lower them to your sides in the same movement. Rest between movements. Let your arms swing loosely as you turn.',
+      'Stand beside the chair with your eyes open and feet shoulder width apart. Each time you lift your hands, lower them to your sides in the same movement. Rest between movements. Let your arms swing loosely as you turn.',
     demos: [
-      [55, 166, 'Standing posture'],
+      [55, 267, 'Standing posture'],
       [55, 430, 'Opening and closing'],
       [55, 790, 'Turning from the hips'],
     ],
@@ -31,7 +31,7 @@ const descriptions = [
     title: 'Seated movement',
     minutes: 3,
     intro:
-      'Sit back with eyes open. Rest your hands on your thighs after each movement. Let the chair support your back.',
+      'Sit upright with eyes open. Circle your hands at each level, resting them on your thighs between movements. Then make the same journey with attention alone. Breathe normally throughout.',
     demos: [
       [65, 356, 'Hand movements'],
       [65, 761, 'Full demonstration'],
@@ -42,7 +42,7 @@ const descriptions = [
     title: 'Two notes',
     minutes: 2,
     intro:
-      'After the seated opening, sing a low “Om” on an easy breath out. Sing “One” a little higher at the cue. Let the sound fade completely.',
+      'After the seated opening, sing a low “Om.” Close your lips into a hum. Let that draw your attention inward. Sing “One” higher at the cue and open your attention to the room.',
     demos: [[74, 352, 'Hear John chant']],
   },
   {
@@ -90,6 +90,34 @@ export const readings = [
   ],
 ];
 
+// Reuse the complete lessons in the combined practice. These are
+// natural-breath adaptations. Every physical gesture finishes at rest.
+export const seatedSequence = [
+  [0, 'sitMove'],
+  [15, 'sitOpen'],
+  [30, 'sitFace'],
+  [45, 'sitThroat'],
+  [60, 'sitHeart'],
+  [75, 'sitRibs'],
+  [90, 'sitCircle'],
+  [105, 'sitBase'],
+  [120, 'sphereRoute'],
+  [148, 'sphereLower'],
+];
+export const readingSequence = [
+  [0, 'readStart'],
+  [22, 'readCatch'],
+  [42, 'readBody'],
+  [62, 'readLive'],
+  [82, 'readChange'],
+  [102, 'proseCatch'],
+  [121, 'proseBody'],
+  [140, 'proseLive'],
+  [160, 'proseChange'],
+  [182, 'readTogether'],
+  [207, 'readChoose'],
+  [230, 'readEnd'],
+];
 // The same movement blocks appear first as lessons and later in the routine.
 // A learner may be following the text. Every walking cue ends by the chair.
 const blocks = {
@@ -98,38 +126,28 @@ const blocks = {
     [23, 'walkWeight'],
     [47, 'tripRule'],
     [72, 'walkStep'],
-    [107, 'walkMove'],
-    [145, 'walkLink'],
-    [175, 'walkTime'],
-    [210, 'walkRoot'],
-    [245, 'walkTogether'],
+    [120, 'walkAlign'],
+    [144, 'walkLink'],
+    [165, 'walkTime'],
+    [185, 'walkRoot'],
+    [231, 'walkTogether'],
     [279, 'walkBack'],
   ],
   stand: [
     [0, 'standStart'],
-    [25, 'standBall'],
-    [48, 'standReady'],
-    [70, 'standLow'],
-    [91, 'standHeart'],
-    [112, 'standSpine'],
-    [138, 'standTurn'],
-    [162, 'standSoft'],
-    [185, 'standClose'],
-    [204, 'standBack'],
-    [222, 'standCore'],
+    [20, 'standReady'],
+    [39, 'standRound'],
+    [58, 'standLow'],
+    [78, 'standHeart'],
+    [97, 'standBelly'],
+    [128, 'standSpine'],
+    [150, 'standTurn'],
+    [169, 'standFlow'],
+    [188, 'standClose'],
+    [206, 'standBack'],
+    [223, 'standCore'],
   ],
-  seated: [
-    [0, 'sitMove'],
-    [24, 'sitOpen'],
-    [44, 'sitFace'],
-    [63, 'sitHeart'],
-    [83, 'sitRibs'],
-    [103, 'sitCircle'],
-    [121, 'sphereHead'],
-    [136, 'sphereChest'],
-    [151, 'sphereRibs'],
-    [166, 'sphereBelly'],
-  ],
+  seated: seatedSequence,
   voice: [
     [0, 'toneBegin'],
     [24, 'toneGround'],
@@ -137,25 +155,15 @@ const blocks = {
     [71, 'tonePair'],
     [101, 'toneQuiet'],
   ],
-  read: [
-    [0, 'readStart'],
-    [25, 'readCatch'],
-    [51, 'readBody'],
-    [76, 'readLive'],
-    [100, 'readChange'],
-    [123, 'proseCatch'],
-    [145, 'proseBody'],
-    [166, 'proseLive'],
-    [186, 'readTogether'],
-    [207, 'readChoose'],
-    [230, 'readEnd'],
-  ],
+  read: readingSequence,
 };
 export const additions = descriptions.map((a) => ({ ...a, cues: blocks[a.id] }));
 export const quietSit = [
   [14, 'settle'],
-  [30, 'ownOpen'],
-  [82, 'pauseRoot', 'learn'],
+  [30, 'balanceRecall'],
+  [54, 'centerFeel', 'learn'],
+  [75, 'ownOpen'],
+  [112, 'pauseRoot', 'learn'],
   [163, 'rootShort'],
   [208, 'ownFlow'],
   [262, 'freshDetail', 'learn'],
@@ -163,9 +171,12 @@ export const quietSit = [
 ];
 export const seatedPractice = [
   ...quietSit,
-  [365, 'labelAny', 'learn'],
+  [365, 'arise'],
+  [405, 'curiosity'],
   [455, 'ownFlow'],
-  [551, 'freeReturn'],
+  [517, 'inquire'],
+  [572, 'enough'],
+  [624, 'freeReturn'],
   [674, 'quiet', 'learn'],
 ];
 
@@ -190,7 +201,7 @@ export function exercises(sit, ids, overrides = {}, readingIndex = 0) {
   const sound = enabled.find((a) => a.id === 'voice');
   const read = enabled.find((a) => a.id === 'read');
   sections.push({ start, title: 'Settle into the chair' });
-  sequence.push([start, 'arrive']);
+  sequence.push([start, 'upright']);
   const shift = (at) => at + start + (sound && at >= 296 ? 120 : 0);
   // After the four foundations, sounds lead back into unhurried observation.
   if (sound) {

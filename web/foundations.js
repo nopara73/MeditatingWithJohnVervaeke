@@ -1,15 +1,10 @@
 import { cues } from './cues.js';
 import { skill, extra, settle, balance, grounded, flowing, opening, independent } from './skill.js';
 
-// Only these first balance exercises need space to move. Arrive at the
-// backrest before closing the eyes. Later sits recall balance at rest.
-const movement = [
-  [0, 'upright'],
-  [16, 'hips'],
-  [34, 'sides'],
-  [54, 'arrive'],
-];
-const head = [...movement, [70, 'align', extra], [90, 'nod'], [110, 'tilt'], [130, 'settle']];
+// Establish the seated posture once. Feel the balance with closed eyes in
+// guided practice, then stay in that posture through the end of the sit.
+const movement = [[0, 'upright'], ...settle, [30, 'hips'], [54, 'sides']];
+const head = [...movement, [78, 'align', extra], [94, 'nod'], [114, 'tilt'], [134, 'sink']];
 const findBreath = [...settle, [30, 'centerAgain'], [54, 'centerFeel'], [78, 'breathA']];
 const gentle = [...balance, [100, 'rootMethod']];
 const front = [
@@ -74,14 +69,14 @@ export const foundations = [
   skill(
     'balance',
     3,
-    [1, 645],
+    [1, 606],
     'Find your balance',
     'Settle in the middle',
-    'Sit upright, just clear of the backrest. Tip forward a little and return upright. Then shift your weight left and right.',
-    'Keep both feet flat and your hands on your thighs. Return only as far as upright each time. After both movements, rest against the back of the chair.',
-    'Start just clear of the backrest. Make the second movement smaller each time.',
+    'Sit upright, clear of the backrest. Use small sways to find where you can stay balanced with the least effort.',
+    'Notice how leaning feels, forward and back, then left and right. Keep the balance you find as you breathe. Small adjustments are enough if you drift.',
+    'Make each sway smaller until you can stay upright with very little effort.',
     'hips',
-    [...movement, [68, 'settle'], [93, 'seatA', extra], [129, 'breathA']],
+    [...movement, [80, 'sink'], [102, 'seatA', extra], [129, 'breathA']],
   ),
   skill(
     'head',
@@ -89,11 +84,11 @@ export const foundations = [
     [1, 664],
     'Balance your head',
     'Let your head settle',
-    'After the weight shifts, support your back before you make a tiny nod and tilt your head to each side.',
+    'Once your body feels balanced, find the same easy balance for your head. Keep your torso where it settled.',
     'Keep the movement easy. The aim is to find where your head rests with the least effort.',
     'Let each tiny movement finish with your head balanced over your shoulders.',
     'nod',
-    [...head, [151, 'seatReturn']],
+    [...head, [154, 'seatReturn']],
   ),
   skill(
     'memory',
@@ -101,11 +96,11 @@ export const foundations = [
     [1, 697],
     'Remember the feeling',
     'Find the same ease again',
-    'After the weight shifts and head movements, let your shoulders relax. Remember the feeling of support.',
-    'Remember the feel of support so that later you can recognise it again without checking every part of your posture.',
-    'Recognise the balance of support and ease as you breathe.',
-    'sink',
-    [...head, [146, 'sink'], [166, 'memorize'], [188, 'release', extra], [208, 'breathA']],
+    'Let go of unnecessary tension while you stay upright. Learn how that balance feels so you can find it again.',
+    'Remember the whole experience, including how alert you feel. In later sits, use the movements until you can find that balance directly.',
+    'Recognise the combination of steadiness and ease. Let that guide you back if you drift.',
+    'memorize',
+    [...head, [158, 'memorize'], [188, 'release', extra], [208, 'breathA']],
   ),
   skill(
     'name',
@@ -215,7 +210,7 @@ export const foundations = [
   skill(
     'paths',
     8,
-    [84, 1490],
+    [3, 684],
     'Trace the paths from memory',
     'Settle from head to seat',
     'Trace each path at your own pace. Pause at its four familiar stops and let it continue into the ground.',
@@ -225,7 +220,8 @@ export const foundations = [
     [
       ...settle,
       [30, 'centerAgain'],
-      [60, 'paths'],
+      [54, 'centerFeel'],
+      [76, 'paths'],
       [95, 'pauseRoot'],
       [124, 'ownOpen'],
       [213, 'rootLost', extra],
@@ -257,36 +253,37 @@ export const foundations = [
   skill(
     'expand',
     9,
-    [6, 1020],
+    [6, 959],
     'Include your chest',
     'Feel the ribs and shoulders',
-    'Keep your lower belly in focus as you include your ribs, chest and shoulders.',
-    'Give the movement in your belly the clearest place. Let the rest be less distinct.',
+    'Start with the belly. Explore how the chest and shoulders respond to the same breath. Then feel them moving together.',
+    'Give each new area your attention long enough to notice detail. Then reconnect it to the movement below.',
     'Keep the belly clear as the field around it widens.',
     'rib',
     [
       ...grounded,
       [310, 'deepBelly'],
       [350, 'rib'],
-      [398, 'shoulders'],
-      [449, 'fieldA', extra],
-      [492, 'rib'],
+      [383, 'fieldA'],
+      [417, 'shoulders'],
+      [453, 'wave', extra],
+      [492, 'joinChest'],
     ],
   ),
   skill(
     'flow',
     10,
-    [6, 1259],
+    [6, 1065],
     'Include your back',
     'Feel one breath through the torso',
-    'Notice the chair against your back as you breathe. Keep your lower belly in the foreground.',
+    'Explore the breath through the ribs and back. Return your focus to the belly while keeping the whole torso in view.',
     'Feel the chest, shoulders and back together around one clear point of attention. Let the whole field move with your breathing.',
     'Keep the belly clear and the rest of the torso in view.',
     'backFlow',
     [
       ...grounded,
       [305, 'rib'],
-      [352, 'shoulders', extra],
+      [352, 'shoulders'],
       [394, 'backFlow'],
       [444, 'wholeFlow'],
       [503, 'flowReset'],
@@ -312,7 +309,7 @@ export const foundations = [
     'Count whole breaths',
     'Count only the breaths you follow',
     'Count at the end of a breath only if it stayed in the foreground from start to finish.',
-    'The number gives feedback. If you follow a sound instead of the breath, leave that breath uncounted and start again at one.',
+    'If something takes the foreground, reset to zero. Recall how it felt to stay interested in each breath. The number helps you notice when that changes.',
     'Let background sounds stay. Count only when the breath stayed clear.',
     'countRule',
     [
@@ -320,7 +317,7 @@ export const foundations = [
       [389, 'countRule'],
       [415, 'tallyA'],
       [458, 'tallyB'],
-      [504, 'plainCount', extra],
+      [504, 'plainCount'],
       [557, 'tallyC', extra],
     ],
   ),
@@ -339,14 +336,14 @@ export const foundations = [
       [389, 'countAnchor'],
       [451, 'countReset'],
       [476, 'countBegin'],
-      [532, 'tallyC', extra],
-      [588, 'freeReturn'],
+      [532, 'plainCount', extra],
+      [588, 'tallyC'],
     ],
   ),
   skill(
     'free',
     11,
-    [9, 844],
+    [9, 867],
     'Leave the count behind',
     'Stay interested without numbers',
     'Count until the cue. Then follow each breath with the same interest, without numbers.',
@@ -366,7 +363,7 @@ export const foundations = [
   skill(
     'foundation',
     12,
-    [9, 2190],
+    [9, 2205],
     'Put the opening together',
     'Settle into one sequence',
     'Find your balance, trace the three paths, widen attention and settle into steady breathing.',

@@ -8,12 +8,12 @@ export const goodwill = [
   skill(
     'self',
     12,
-    [11, 1275],
+    [11, 1437],
     'Wish yourself well',
-    'Leave a breath between wishes',
-    'After settling, silently say “May I be well.” Leave one easy breath before repeating it.',
+    'Let the wish settle',
+    'After settling, silently say “May I be well” three times. Notice how you see yourself as you say it.',
     'There is no particular feeling to produce. Notice how your body responds to the words.',
-    'Let the wish come at the end of each natural breath.',
+    'Repeat the wish three times slowly. Stay with its effect as the words fade.',
     'selfA',
     [...sit, [506, 'selfA'], [549, 'selfB', extra], [596, 'selfC'], [662, 'wishBody']],
   ),
@@ -24,7 +24,7 @@ export const goodwill = [
     'Notice a role you play',
     'See yourself beyond one role',
     'Notice the role you most identify with today. Include the parts of yourself that fall outside it.',
-    'The same wish can reach you at work, at home and when nobody needs anything from you.',
+    'Feel how you hold yourself when you take on that role. Notice what changes as you let it loosen.',
     'Let the wish include more of you than the role that came to mind.',
     'selfLens',
     [...friend, [551, 'selfLens'], [603, 'selfMore'], [654, 'restartWish', extra], [687, 'wishBody']],
@@ -37,7 +37,7 @@ export const goodwill = [
     'Come back to the same friend',
     'Bring to mind the last friend you spoke to. Silently wish them well.',
     'If an imagined conversation begins, name it “thinking,” follow two breaths and return to this friend.',
-    'Leave a breath between wishes. If a story starts, return to this friend.',
+    'Repeat the wish three times. If a story takes over, follow two breaths and begin again with this friend.',
     'closeA',
     [...friend, [555, 'closeA'], [598, 'closeB', extra], [638, 'restartWish'], [683, 'wishBody']],
   ),
@@ -48,7 +48,7 @@ export const goodwill = [
     'See both sides of a friendship',
     'Let your expectations loosen',
     'Notice what you expect from your friend and who you expect yourself to be with them.',
-    'Notice the relationship from both sides. Picture one part of their life that has nothing to do with you.',
+    'Feel what your expectations do to the relationship. See what feels possible when you loosen them.',
     'Wish this friend well beyond what the two of you usually do together.',
     'roleFriend',
     [...friend, [546, 'closeA'], [583, 'roleFriend'], [631, 'moreFriend'], [676, 'wishBody']],
@@ -61,7 +61,7 @@ export const goodwill = [
     'Imagine their day continuing',
     'Extend the wish to the last person you passed on the street.',
     'Notice how quickly a stranger becomes a background figure. Give this person the same time as your friend.',
-    'Include an ordinary moment in this person’s life beyond your encounter.',
+    'Notice how your view of a passerby changes as you wish them well.',
     'strangerA',
     [
       ...circle,
@@ -92,7 +92,7 @@ export const goodwill = [
     'Make room for a different view',
     'Notice the part you gave yourself in a minor disagreement, then the part you gave the other person.',
     'You can wish someone well and still disagree. If the scene is upsetting, let it go. Stay with your breathing.',
-    'Notice both roles. Let them loosen for one breath before the next wish.',
+    'Let both roles loosen. See what becomes possible without needing to settle the disagreement.',
     'roleFriction',
     [
       ...circle,
@@ -129,11 +129,12 @@ export const goodwill = [
     'Bring the whole circle together',
     'Keep everyone in view',
     'Move from yourself to a friend, a passerby, someone from a minor disagreement and then everyone.',
-    'At each change, notice the role you have given the person. Let a breath pass before widening the wish.',
+    'At each change, feel the roles you give yourself and the other person. Leave room for both of you to grow beyond them.',
     'Let each person have a place in the wider wish.',
     'openWish',
     [
       ...independent,
+      [350, 'openRoles'],
       [387, 'selfA'],
       [423, 'selfLens', extra],
       [469, 'closeA'],
@@ -151,9 +152,9 @@ export const goodwill = [
   ),
 ];
 
-const touch = [...opening, [389, 'senseA']];
-const thought = [...opening, [398, 'changeA']];
-const feeling = [...opening, [402, 'moodA'], [474, 'moodB', extra]];
+const touch = [...opening, [365, 'freshStart'], [389, 'senseA']];
+const thought = [...opening, [365, 'freshStart'], [398, 'changeA']];
+const feeling = [...opening, [365, 'freshStart'], [402, 'moodA'], [474, 'moodB', extra]];
 export const inquiry = [
   skill(
     'ask',
@@ -161,8 +162,8 @@ export const inquiry = [
     [16, 756],
     'Stay with one question',
     'Let an answer come',
-    'Ask “Who am I?” silently. Wait through a breath before asking again.',
-    'Give the question time. A familiar reply can come first. Let the next breath begin without evaluating it.',
+    'Ask “Who am I?” silently. Thank each answer and ask again. Give the question time.',
+    'A familiar answer can come first. Even a surprising answer can be met with the same curiosity.',
     'Stay with the question through the quiet after each reply.',
     'askA',
     [
@@ -182,7 +183,7 @@ export const inquiry = [
     'Ask through an answer',
     'Look past the first reply',
     'Acknowledge each answer with a silent “thank you.” Ask again and listen past the familiar words.',
-    'Leave each answer unfinished. Notice the moment before the next answer forms.',
+    'Let each reply point you back to the question. There is no final answer you need to find.',
     'Receive each reply and let the question open again.',
     'askThank',
     [
@@ -221,9 +222,9 @@ export const inquiry = [
     [21, 285],
     'Investigate a familiar sensation',
     'Find one detail you missed',
-    'Notice the pressure of your resting left hand. Approach that familiar contact with curiosity.',
-    'Let the full weight of your hand rest on your thigh. The change is in how closely you attend.',
-    'Stay with the same small area. Let a detail come to you.',
+    'When a sensation draws you away from your breath, name it “feeling.” Approach it as if it were new.',
+    'The interruption itself is the material. If nothing distracts you, following your breath is the whole exercise.',
+    'If a sensation takes your attention, notice one detail. Return to breathing when it fades.',
     'openLook',
     [
       ...touch,
@@ -238,10 +239,10 @@ export const inquiry = [
     'process',
     13,
     [21, 364],
-    'Follow the change in pressure',
+    'Follow a changing sensation',
     'Notice a change as it happens',
-    'Follow the pressure under your resting hand from one moment to the next.',
-    'Let the sensation develop at its own speed. Even a steady pressure has a beginning each time you notice it.',
+    'If a sensation interrupts you, feel how it changes from moment to moment.',
+    'A label can make a sensation seem fixed. See how it unfolds. If it stops, come back to your breathing.',
     'Look for movement inside a feeling that seemed fixed.',
     'changes',
     [
@@ -258,10 +259,10 @@ export const inquiry = [
     13,
     [21, 407],
     'Find the edges of a sensation',
-    'Distinguish two points of contact',
-    'Notice the strongest point of contact. Trace it to where the pressure fades.',
+    'Separate the details',
+    'When a sensation interrupts you, distinguish its texture, its strength and its edges.',
     'Look for small differences in a feeling that first seemed like one solid patch.',
-    'Follow the pressure from its strongest point to its edge.',
+    'If the sensation stays, notice which parts change and which stay the same.',
     'separate',
     [
       ...touch,
@@ -275,12 +276,12 @@ export const inquiry = [
   skill(
     'react',
     14,
-    [21, 464],
+    [21, 511],
     'Notice your response',
     'Separate the feeling from your reaction',
-    'Notice what your body does in response to pressure. Listen for the first words that follow.',
+    'If a sensation draws you away, notice your body’s response, any emotion and any thoughts about it.',
     'A sensation and the urge to change it can feel like one event. Take time to tell them apart.',
-    'Feel the contact first. Then notice what followed it.',
+    'Feel the sensation first. Then notice any reaction.',
     'respond',
     [
       ...touch,
@@ -294,7 +295,7 @@ export const inquiry = [
   skill(
     'explore',
     14,
-    [21, 540],
+    [21, 631],
     'Come back from explaining',
     'Keep looking at the sensation',
     'When you start explaining the sensation, return to the detail that is changing now.',
@@ -317,7 +318,7 @@ export const inquiry = [
     [21, 1030],
     'Follow a feeling',
     'Trace where the feeling changes',
-    'When an emotion appears, notice where you feel it in your chest. Stay with the breath when none appears.',
+    'When an emotion appears, notice where you feel it in your body. Stay with the breath when none appears.',
     'Let the feeling come on its own. If it becomes too strong, return to your feet and take a break.',
     'Notice how the edges of a feeling change as you breathe.',
     'moodA',
@@ -345,10 +346,10 @@ export const inquiry = [
   skill(
     'thought',
     14,
-    [21, 1228],
+    [21, 1270],
     'Hear the sound of a thought',
     'Follow the tone of the words',
-    'Listen for the sound of a thought. Notice its tone, pace and the moment the words stop.',
+    'If a thought interrupts you, notice the voice, its pace and the moment the words stop.',
     'Follow how the words sound. Leave the meaning unfinished. Come back to the breath if they fade.',
     'Notice what changes in the voice as the words pass.',
     'changeA',
@@ -367,7 +368,7 @@ export const inquiry = [
     [21, 1278],
     'Feel your jaw respond',
     'Notice the urge to reply',
-    'As a thought forms, feel your jaw. Notice any urge to answer the thought.',
+    'When a thought interrupts you, notice any response in your jaw. Notice any urge to answer the thought.',
     'Leave the muscles as they are. The aim is to notice how a thought and a physical response fit together.',
     'Notice any urge to answer as you listen to the words in your mind.',
     'responseA',
@@ -383,7 +384,7 @@ export const inquiry = [
   skill(
     'image',
     14,
-    [21, 1350],
+    [21, 1392],
     'Notice a mental picture',
     'Trace the edges of an image',
     'If a picture appears, notice a patch of colour and its edges. Let it disappear on its own.',
@@ -392,6 +393,7 @@ export const inquiry = [
     'picture',
     [
       ...opening,
+      [365, 'freshStart'],
       [397, 'arise'],
       [461, 'picture'],
       [550, 'pictureEdge'],
@@ -403,7 +405,7 @@ export const inquiry = [
   skill(
     'inquiry',
     15,
-    [21, 747],
+    [21, 1718],
     'Explore a distraction as it comes',
     'Let the distraction set the exercise',
     'When something takes you away, name it. Follow one changing detail, separate its parts and notice your reaction.',

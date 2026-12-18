@@ -86,9 +86,9 @@ function ordered(plan, sequence) {
   }
 }
 const start = [
-  'arrive',
+  'upright',
   'settle',
-  'centerAgain',
+  'balanceRecall',
   'frontMap',
   'backMap',
   'coreMap',
@@ -214,7 +214,7 @@ test('All fifteen lessons build on skills already taught', () => {
       if (names.includes('ownOpen')) ordered(p, ['settle', 'ownOpen', 'ownFlow', 'ownWatch']);
       else ordered(p, [...start, 'countAnchor', 'freeFocus']);
     }
-    assert.ok(!names.includes('togetherA'));
+    if (names.includes('togetherA')) assert.equal(l.key, 'sustain');
     for (const c of p.track) assert.ok(instructionAt(p, c.at).title);
     if (p.reading) assert.ok(p.reading.change > p.reading.start && p.reading.change < p.total - 10);
   }
@@ -243,7 +243,8 @@ test('The actual spoken sequence retains each critical element even on quieter p
     'earth',
     'joinRoot',
   );
-  requireEach('flow', 'rib', 'backFlow', 'wholeFlow');
+  requireEach('expand', 'deepBelly', 'rib', 'fieldA', 'shoulders', 'joinChest');
+  requireEach('flow', 'rib', 'shoulders', 'backFlow', 'wholeFlow');
   requireEach('count', 'countRule', 'tallyA', 'tallyB');
   requireEach('response', 'responseA', 'responseB');
   requireEach('paths', 'centerAgain', 'paths', 'pauseRoot', 'ownOpen', 'joinRoot');
@@ -266,7 +267,7 @@ test('The actual spoken sequence retains each critical element even on quieter p
   requireEach('explore', 'senseA', 'changes', 'separate', 'respond', 'explain');
   requireEach('inquiry', 'curiosity', 'inquire', 'enough');
   requireEach('return', 'recallUse', 'reactLife', 'returnLife', 'repair', 'listen');
-  requireEach('gap', 'passA', 'spaceA', 'gapFeel', 'gapUrge', 'inquire');
+  requireEach('gap', 'passA', 'spaceA', 'gapFeel', 'gapUrge', 'gapParts');
   requireEach('switch', 'selfA', 'openWish', 'spaceWarm', 'passA', 'spaceA', 'switchB', 'switchC');
   requireEach(
     'reading',
@@ -276,7 +277,9 @@ test('The actual spoken sequence retains each critical element even on quieter p
     'readLive',
     'readChange',
     'proseCatch',
+    'proseBody',
     'proseLive',
+    'proseChange',
     'readTogether',
     'readChoose',
     'readEnd',
@@ -290,7 +293,31 @@ test('The actual spoken sequence retains each critical element even on quieter p
     'standCore',
     'sitDown',
   );
-  requireEach('sphere', 'sitOpen', 'sphereHead', 'sphereChest', 'sphereRibs', 'sphereBelly');
+  requireEach(
+    'sphere',
+    'sitOpen',
+    'sphereAbove',
+    'sphereHead',
+    'sphereThroat',
+    'sphereChest',
+    'sphereRibs',
+    'sphereBelly',
+    'sphereBase',
+  );
+  requireEach(
+    'levels',
+    'sitOpen',
+    'sitFace',
+    'sitThroat',
+    'sitHeart',
+    'sitRibs',
+    'sitCircle',
+    'sitBase',
+  );
+  requireEach('sustain', 'switchSlow', 'togetherA', 'togetherB', 'togetherC');
+  requireEach('turn', 'standSilk', 'standSilkBack', 'standSoft');
+  requireEach('pivot', 'walkHip', 'walkHipLeft', 'walkAlign', 'walkLink');
+  requireEach('arcStep', 'walkCurve', 'walkArc', 'walkArcBack');
   requireEach('chant', 'ownFlow', 'toneIn', 'toneOut', 'tonePair', 'toneQuiet', 'ownWatch');
   requireEach('walk', 'walkArc', 'walkArcBack', 'walkRoot', 'walkTogether', 'walkBack', 'sitDown');
   requireEach(
@@ -300,11 +327,15 @@ test('The actual spoken sequence retains each critical element even on quieter p
     'standStart',
     'sitDown',
     'sitMove',
-    'sphereHead',
-    'sphereChest',
-    'sphereRibs',
-    'sphereBelly',
-    'arrive',
+    'sitFace',
+    'sitThroat',
+    'sitHeart',
+    'sitRibs',
+    'sitCircle',
+    'sitBase',
+    'sphereRoute',
+    'sphereLower',
+    'upright',
     'settle',
     'ownOpen',
     'ownFlow',
@@ -352,60 +383,61 @@ test('Three two-minute sits fade the guidance before introducing the first new s
   assert.ok(keys(makePlan(3)).includes('hips'));
 });
 
-test('Finish both seated weight shifts before using the backrest', () => {
-  for (let step = 3; step < 9; step++) {
+test('Centre by feel and keep the resulting posture through the sit, including a saved movement', () => {
+  for (let step = 3; step < steps; step++) {
     const lesson = describe(step);
     const state = restore({ level: step });
     for (const guide of ['voice', 'bells', 'silent']) {
       state.prefs.guide = guide;
       state.active = null;
       const plan = planFor(lesson, state.prefs);
-      const order = ['upright', 'hips', 'sides', 'arrive'];
-      if (step >= 5) order.push('nod', 'tilt');
-      ordered(plan, [...order, 'settle', 'leave']);
-      const opening = home(state, lesson);
-      assert.match(opening, /backrest/i);
-      assert.doesNotMatch(opening, /sit back|rock gently|against the chair/i);
-      const guideText = notes(lesson, false, state.prefs);
+      const ids = keys(plan);
+      assert.ok(!ids.includes('arrive') && !ids.includes('welcome'));
+      if (step < 9) {
+        const order = ['upright', 'settle', 'hips', 'sides'];
+        if (step >= 5) order.push('nod', 'tilt');
+        order.push('sink');
+        if (step >= 7) order.push('memorize');
+        ordered(plan, [...order, 'leave']);
+      } else {
+        ordered(plan, [
+          'upright',
+          'settle',
+          step < first('foundation') ? 'centerAgain' : 'balanceRecall',
+        ]);
+      }
+      assert.doesNotMatch(home(state, lesson), /sit back|lean back|against the chair/i);
       assert.match(
-        guideText,
-        /Before you move[\s\S]*just clear of the backrest[\s\S]*After both weight shifts[\s\S]*Sit back/,
+        notes(lesson, false, state.prefs),
+        /If you need back support, finish centering first/,
       );
-      const seat = plan.track.find((c) => c.key === 'arrive').at;
       for (const [i, c] of plan.track.entries()) {
-        if (c.at < plan.sitStart) assert.match(setup(plan, c.at), /eyes open/i);
-        if (c.at < seat) {
-          assert.match(restAt(plan, c.at), /just clear of the backrest/);
-          assert.doesNotMatch(c.text, /sit back|against the chair|rock|lean back/i);
-        } else assert.equal(restAt(plan, c.at), cues.arrive);
-        if (!c.movement) continue;
+        assert.doesNotMatch(
+          c.text,
+          /sit back|lean back|against the chair|back supported|support your back/i,
+        );
+        if (c.at >= plan.sitStart && c.at < plan.sitEnd) assert.equal(restAt(plan, c.at), cues.upright);
+        if (!c.movement || c.at < plan.sitStart) continue;
         for (const elapsed of [c.at + 1, plan.track[i + 1].at - 1]) {
           state.active = { step, minutes: lesson.minutes, elapsed };
           const saved = restore(state);
           const resumed = home(saved, currentLesson(saved));
           assert.equal(restOnResume(plan, elapsed), elapsed !== c.at + 1);
-          if (c.at < seat) {
-            assert.match(resumed, /just clear of the backrest/);
-            assert.doesNotMatch(resumed, /sit back|against the chair|close your eyes when you resume/i);
-          } else assert.match(resumed, /Sit back in your chair/);
+          assert.match(resumed, /clear of the backrest/);
+          assert.doesNotMatch(resumed, /sit back|against the chair/i);
+          assert.match(
+            resumed,
+            plan.spoken ? /close your eyes when you resume/i : /keep your eyes open/i,
+          );
         }
       }
     }
   }
-  assert.match(cues.hips, /forward slightly from your hips.*come upright.*smaller.*Finish upright/);
-  assert.match(cues.sides, /to the left.*to the right.*rest in the middle/);
-  assert.match(cues.centerAgain, /back supported.*both sides of the seat/);
-  for (const key of [
-    'seatB',
-    'seatC',
-    'centre',
-    'centerAgain',
-    'centerFeel',
-    'ownOpen',
-    'wholeRecall',
-  ]) {
-    assert.doesNotMatch(cues[key], /\b(?:lean|rock|sway|shift|tip|move)\b/i);
-  }
+  assert.match(cues.hips, /forward and back.*smaller.*balanced/);
+  assert.match(cues.sides, /left and right.*smaller/);
+  assert.match(cues.sink, /soften.*stay upright/i);
+  assert.match(cues.memorize, /remember.*upright/i);
+  assert.match(cues.balanceRecall, /already there.*small sway/);
 });
 
 test('The end of each movement is a valid starting position for the next instruction', () => {
@@ -439,16 +471,22 @@ test('The end of each movement is a valid starting position for the next instruc
         stance = 'chair';
       }
       if (c.key === 'settle') {
-        assert.equal(stance, 'chair');
+        assert.ok(['chair', 'upright'].includes(stance));
         closed = plan.spoken;
       }
       if (c.key === 'readStart' || c.key === 'leave') closed = false;
       if (c.movement) {
-        assert.ok(!closed && c.at < plan.sitStart, 'Movement after settling: ' + c.key);
+        const centre = ['hips', 'sides', 'nod', 'tilt', 'centerAgain', 'balanceRecall'].includes(c.key);
+        if (centre) {
+          assert.equal(stance, 'upright');
+          assert.equal(closed, plan.spoken);
+          assert.ok(c.at > plan.sitStart && c.at < plan.sitEnd);
+        } else assert.ok(!closed && c.at < plan.sitStart, c.key);
         assert.equal(restOnResume(plan, c.at), false, c.key);
       }
       if (['hips', 'sides'].includes(c.key)) assert.equal(stance, 'upright');
-      if (/^(sit(?!Down)|tone|nod|tilt|read)/.test(c.key)) assert.equal(stance, 'chair', c.key);
+      if (/^(sit(?!Down)|tone|nod|tilt|read)/.test(c.key))
+        assert.ok(['upright', 'chair'].includes(stance), c.key);
       if (c.key.startsWith('stand')) assert.equal(stance, 'standing', c.key);
       if (c.key.startsWith('walk')) assert.equal(stance, 'walking', c.key);
       if (!trips.includes(c.key)) continue;
@@ -456,11 +494,11 @@ test('The end of each movement is a valid starting position for the next instruc
       assert.match(c.text, /walk back|out and back/i, c.key);
       assert.match(c.text, /chair.*fac(?:e|ing) the path/i, c.key);
       assert.equal(c.text, cues[c.key]);
-      assert.ok(plan.track[i + 1].at - c.at >= 24, c.key);
+      assert.ok(plan.track[i + 1].at - c.at >= (legacy ? 30 : 36), c.key);
       assert.equal(restOnResume(plan, plan.track[i + 1].at - 15), true, c.key);
       assert.match(restAt(plan, c.at), /beside your chair facing the path/i);
     }
-    assert.equal(stance, 'chair');
+    assert.ok(['chair', 'upright'].includes(stance));
     assert.equal(closed, false);
   }
   for (const l of sessions)
@@ -486,11 +524,9 @@ test('Every timed sit establishes hand position, eyes, breathing and a clear ret
     const seated = spoken.track.find((c) => c.key === 'settle');
     const end = spoken.track.find((c) => ['leave', 'readStart'].includes(c.key));
     assert.ok(spoken.spoken);
-    ordered(spoken, ['arrive', 'settle', end.key]);
-    const arrival = spoken.track.find((c) => c.key === 'arrive');
-    const headMovement = spoken.track.find((c) => c.key === 'tilt');
-    if (headMovement) assert.ok(headMovement.at > arrival.at && seated.at >= headMovement.at + 14);
-    else assert.equal(seated.at, arrival.at + 14);
+    const position = l.key === 'breath' ? 'arrive' : 'upright';
+    ordered(spoken, [position, 'settle', end.key]);
+    assert.equal(seated.at, spoken.track.find((c) => c.key === position).at + 14);
     assert.equal(spoken.track.filter((c) => /close your eyes/i.test(c.text)).length, 1);
     assert.match(seated.text, /close your eyes.*breathe naturally.*until/i);
     assert.match(end.text, /open your eyes/i);
@@ -502,7 +538,7 @@ test('Every timed sit establishes hand position, eyes, breathing and a clear ret
       ['upright', 'walkStart', 'standStart', 'sitMove', 'toneStart'].includes(c.key),
     )) {
       assert.ok(c.at < seated.at);
-      assert.match(c.text, /eyes open/i);
+      if (c.key !== 'upright') assert.match(c.text, /eyes open/i);
       assert.match(setup(spoken, c.at), /eyes open/i);
     }
     for (const prefs of [{ guide: 'silent' }, { guide: 'bells' }, { volume: 0 }]) {
@@ -535,10 +571,144 @@ test('Every timed sit establishes hand position, eyes, breathing and a clear ret
   assert.match(cues.breathC, /wanders.*next breath/);
   assert.match(cues.walkWeight, /middle and rest/);
   assert.match(cues.walkStep, /stop.*turn.*walk back/i);
-  assert.match(cues.lifeC, /silence.*imagine your reply/);
-  assert.match(cues.askC, /no answer.*breathing/i);
-  assert.match(cues.allow, /without a pause/);
+  assert.match(cues.lifeC, /picture speaking honestly and with care/);
+  assert.match(cues.askC, /no answer.*stay with the question/i);
+  assert.match(cues.allow, /thoughts run together.*let go of the count/i);
 });
+test('The cue that teaches a drill stops defining the practice once its job is done', () => {
+  for (const l of sessions) {
+    const p = planFor(l);
+    const ids = keys(p);
+    if (ids.includes('freeFocus')) {
+      const rest = p.track.slice(ids.indexOf('freeFocus') + 1);
+      assert.ok(
+        rest.every(
+          (c) =>
+            ![
+              'countAnchor',
+              'countReset',
+              'countBegin',
+              'tallyA',
+              'tallyB',
+              'tallyC',
+              'plainCount',
+            ].includes(c.key),
+        ),
+      );
+      assert.doesNotMatch(
+        rest.map((c) => c.text).join(' '),
+        /recall the last breath|remember the last clear breath/i,
+      );
+    }
+    if (l.step >= first('sense') && l.step < first('life')) {
+      assert.doesNotMatch(
+        JSON.stringify([l.aim, l.why, l.practiceAim, ...p.track.map((c) => c.text)]),
+        /left hand|listen for words|wait for the next thought|pressure under/i,
+      );
+      assert.ok(ids.includes('freshStart') || ids.includes('enough'));
+    }
+    if (ids.includes('togetherA'))
+      ordered(p, [
+        'wider',
+        'openWish',
+        'spaceWarm',
+        'passA',
+        'spaceA',
+        'switchSlow',
+        'togetherA',
+        'togetherB',
+        'togetherC',
+      ]);
+    if (ids.includes('readChoose'))
+      ordered(p, [
+        'readStart',
+        'readBody',
+        'readLive',
+        'readChange',
+        'proseCatch',
+        'proseBody',
+        'proseLive',
+        'proseChange',
+        'readTogether',
+        'readChoose',
+        'readEnd',
+      ]);
+  }
+  assert.match(cues.freeReturn, /right now/);
+  assert.match(cues.askA, /thank you.*ask again/);
+  assert.match(cues.openRoles, /both of you to change/);
+  assert.match(cues.enough, /second distraction.*let both go/);
+  assert.match(cues.inquire, /physical, emotional and mental/);
+  assert.match(cues.spaceA, /when the space.*clear.*drop the count/i);
+  assert.match(cues.switchC, /no clear pause.*leave the breath alone/i);
+  assert.match(cues.togetherC, /if they stay separate/i);
+  assert.match(cues.repair, /without blaming yourself/);
+  assert.match(cues.readChoose, /if nothing came/i);
+});
+
+test('The daily routine keeps the trained order and direction as guidance fades', () => {
+  for (const count of cycle.keys())
+    for (const sparse of [false, true]) {
+      const p = makePlan(steps, { count, sparse, overlap: true, additions: additions.map((a) => a.id) });
+      ordered(p, [
+        'walkStart',
+        'walkAlign',
+        'walkTime',
+        'walkTogether',
+        'walkBack',
+        'standStart',
+        'standBelly',
+        'standSpine',
+        'standTurn',
+        'standFlow',
+        'standClose',
+        'standBack',
+        'standCore',
+        'sitDown',
+        'sitMove',
+        'sitFace',
+        'sitThroat',
+        'sitHeart',
+        'sitRibs',
+        'sitCircle',
+        'sitBase',
+        'sphereRoute',
+        'sphereLower',
+        'upright',
+        'settle',
+        'balanceRecall',
+        'frontMap',
+        'backMap',
+        'coreMap',
+        'joinRoot',
+        'wholeFlow',
+        'freshDetail',
+        'toneBegin',
+        'toneHigh',
+        'tonePair',
+        'toneQuiet',
+        'readStart',
+        'proseCatch',
+        'proseChange',
+        'readTogether',
+        'readChoose',
+        'readEnd',
+      ]);
+      if (cycle[count].key === 'combine')
+        ordered(p, ['wider', 'passA', 'spaceA', 'switchB', 'togetherA', 'togetherB', 'togetherC']);
+      assert.doesNotMatch(
+        p.track.map((c) => c.text).join(' '),
+        /lean back|against the chair|sit back|support your back|back supported/i,
+      );
+      for (const cue of p.track)
+        if (cue.at >= p.sitStart && cue.at < p.sitEnd) assert.equal(restAt(p, cue.at), cues.upright);
+    }
+  assert.match(cues.sphereRoute, /above your head.*head.*throat/i);
+  assert.match(cues.sphereLower, /chest.*breastbone.*belly.*seat/i);
+  assert.match(cues.toneBegin, /close them.*hum/i);
+  assert.match(cues.walkTogether, /hips and hands finish each step together/i);
+});
+
 test('Only one technique is taught at each step', () => {
   const ambiguous =
     /\b(?:or|either|perhaps|maybe|choose|pick (?:one|a|your)|whichever|nostrils?|nose|reverse|alternatively|could try|for example|your choice|if you like|whatever works|imagine them)\b/i;
@@ -547,7 +717,8 @@ test('Only one technique is taught at each step', () => {
       assert.doesNotMatch(text, ambiguous);
     const p = planFor(l);
     const names = keys(p);
-    assert.equal(p.track.find((c) => c.key === 'arrive').text, cues.arrive);
+    const posture = l.key === 'breath' ? 'arrive' : 'upright';
+    assert.equal(p.track.find((c) => c.key === posture).text, cues[posture]);
     for (const c of p.track) {
       assert.equal(c.text, cues[c.key]);
       assert.doesNotMatch(c.text, ambiguous);
@@ -555,7 +726,7 @@ test('Only one technique is taught at each step', () => {
     if (names.includes('frictionA')) ordered(p, ['frictionA', 'frictionB', 'frictionC']);
     if (names.includes('switchB')) {
       ordered(p, ['everyoneA', 'passA', 'spaceA', 'switchB', 'switchC']);
-      assert.match(cues.switchB, /breathe in, wish everyone well.*breathe out, notice the pause/);
+      assert.match(cues.switchB, /belly expands.*goodwill to everyone.*settles.*quiet between thoughts/);
     }
     if (names.includes('process')) ordered(p, ['senseA', 'process']);
     if (names.includes('spaceA')) ordered(p, ['passA', 'spaceA']);
@@ -573,7 +744,7 @@ test('Only one technique is taught at each step', () => {
   check(describe(steps, { short: true }));
   assert.match(cues.nameA, /thinking once/);
   assert.match(cues.tallyA, /end of a breath you followed all the way, count one/i);
-  assert.match(cues.passA, /count one as a thought begins/);
+  assert.match(cues.passA, /count each new thought once.*spaces between/);
 });
 
 test('The practice has a supported resting position on every screen', () => {
@@ -584,13 +755,7 @@ test('The practice has a supported resting position on every screen', () => {
     assert.match(
       brush,
       new RegExp(
-        'upright.*' +
-          side +
-          ' foot.*' +
-          side +
-          ' hand out above your ' +
-          side +
-          ' thigh.*Step back.*lower your arms and rest',
+        side + ' foot.*' + side + ' hand sweeps past your thigh.*Step back.*lower your arms and rest',
       ),
     );
     assert.match(
@@ -599,13 +764,12 @@ test('The practice has a supported resting position on every screen', () => {
         side +
           ' foot.*' +
           side +
-          ' hand out above your thigh.*' +
+          ' hand.*' +
           other +
-          ' palm moves forward.*Step back.*lower your arms and rest',
+          ' palm curves forward.*Step back.*lower your arms and rest',
       ),
     );
   }
-  const seated = /sit back in your chair.*feet flat.*both hands, palms down, on your thighs/i;
   const strain =
     /\b(?:(?:palms?|hands?)(?: .{0,22})? (?:against|on|over) your (?:belly|stomach|chest)|belly button|stay still|keep (?:your )?(?:hands?|body) still|hold your (?:arms?|hands?|breath)|knees slightly bent|under your (?:palm|hand)|hand (?:travels|moves?)|pressure against your palm)\b/i;
   const check = (l) => {
@@ -616,6 +780,10 @@ test('The practice has a supported resting position on every screen', () => {
         short: l.short,
         additions: l.enabled?.map((a) => a.id),
       });
+    const seated =
+      l.key === 'breath'
+        ? /sit back in your chair.*feet flat.*both hands, palms down, on your thighs/i
+        : /upright, clear of the backrest.*feet flat.*both hands on your thighs/i;
     assert.doesNotMatch([l.aim, l.why, l.hint, l.practiceAim].join(' '), strain);
     for (const guide of ['voice', 'silent']) {
       state.prefs.guide = guide;
@@ -666,7 +834,7 @@ test('The practice has a supported resting position on every screen', () => {
   assert.doesNotMatch(about(describe(0)), strain);
   for (const a of additions) assert.doesNotMatch(a.intro, strain);
   assert.match(cues.freshA, /pace|quickly/i);
-  assert.match(cues.senseA, /resting on your thigh/i);
+  assert.match(cues.senseA, /If a sensation draws you away/i);
   assert.match(cues.release, /adjustment/);
 });
 
@@ -684,6 +852,9 @@ test('Each arm lift returns to rest within the same cue, even in a combined rout
     'sitHeart',
     'sitFace',
     'sitRibs',
+    'sitThroat',
+    'sitBase',
+    'walkCurve',
     'walkBrush',
     'walkBrushBack',
     'walkArc',
@@ -707,7 +878,7 @@ test('Each arm lift returns to rest within the same cue, even in a combined rout
           assert.match(
             restAt(plan, cue.at),
             cue.key.startsWith('sit')
-              ? /palms down, on your thighs/i
+              ? /both hands on your thighs/i
               : /arms (?:hang|rest) at your sides/i,
           );
         }
@@ -762,7 +933,8 @@ test('Resume plays a complete movement once or lets the learner rest in both aud
       sound.schedule(plan, prefs, elapsed, true);
       sound.schedule(plan, prefs, elapsed + 0.1);
       await Promise.resolve();
-      const expected = offset === 2 ? [[cue.key, 0]] : [];
+      const next = plan.track[plan.track.indexOf(cue) + 1];
+      const expected = offset === 2 && next.at - elapsed >= 14 ? [[cue.key, 0]] : [];
       assert.deepEqual(starts, expected);
       const fallback = Object.create(MediaSound.prototype);
       const plays = [];
@@ -1007,7 +1179,7 @@ test('Both voices fit every combination of days, lengths, guidance and optional 
                 'standStart',
                 'sitDown',
                 'sitMove',
-                'arrive',
+                'upright',
                 'settle',
                 'wholeFlow',
                 'toneBegin',

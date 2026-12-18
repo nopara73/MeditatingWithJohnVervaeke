@@ -384,7 +384,7 @@ async function main() {
         await setting('notes');
         assert.match(
           await text('.lesson-prep'),
-          /Before you move[\s\S]*clear of the backrest[\s\S]*After both weight shifts[\s\S]*Sit back/,
+          /Getting ready[\s\S]*clear of the backrest[\s\S]*Keep the balance you find/,
         );
         await modal('close');
       }
@@ -395,33 +395,33 @@ async function main() {
       await click('start');
       assert.equal((await state()).active.minutes, minutes);
       if (step === 3) {
-        assert.match(await text('#cue'), /eyes open.*clear of the backrest/i);
-        await advance(18);
-        assert.match(await text('#cue'), /Tip forward slightly.*come upright/);
+        assert.match(await text('#cue'), /upright, clear of the backrest/i);
+        await advance(15);
+        assert.match(await text('#cue'), /Keep your eyes open/);
+        await advance(17);
+        assert.match(await text('#cue'), /Rock very slightly forward and back/);
         await click('pause');
-        assert.match(await text('#cue'), /just clear of the backrest/);
+        assert.match(await text('#cue'), /clear of the backrest/);
         await click('end');
         await modal('save');
         await page.reload();
-        assert.match(await text('.rest'), /just clear of the backrest/);
+        assert.match(await text('.rest'), /clear of the backrest/);
         assert.doesNotMatch(await text('.intro'), /sit back|close your eyes/i);
         await click('start');
-        assert.match(await text('#cue'), /Tip forward slightly/);
-        await advance(18);
-        assert.match(await text('#cue'), /left.*right.*middle/);
-        await advance(20);
-        assert.match(await text('#cue'), /Sit back in your chair/);
-        await advance(14);
-        assert.match(await text('#cue'), /Keep your eyes open/);
+        assert.match(await text('#cue'), /Rock very slightly/);
+        await advance(24);
+        assert.match(await text('#cue'), /left and right/);
+        await advance(25);
+        assert.match(await text('#cue'), /enough effort to stay upright/);
       }
       if (step === 5) {
-        await advance(92);
-        assert.match(await text('#cue'), /tiny nod/);
+        await advance(96);
+        assert.match(await text('#cue'), /Tip your head/);
         await click('pause');
-        assert.match(await text('#cue'), /Sit back in your chair/);
+        assert.match(await text('#cue'), /clear of the backrest/);
         await click('pause');
         await advance(20);
-        assert.match(await text('#cue'), /Tip your head/);
+        assert.match(await text('#cue'), /Tilt your head/);
       }
       if (step === 161) {
         await advance(55);
@@ -504,7 +504,7 @@ async function main() {
     await page.keyboard.press('End');
     assert.match(await text('#passage'), /loudest/);
     assert.ok(Math.abs((await find('next').boundingBox()).y - controls.y) < 6);
-    for (let i = 0; i < 10; i++) await click('previous');
+    for (let i = 0; i < 11; i++) await click('previous');
     assert.match(await text('#passage'), /sparrow/);
     assert.doesNotMatch(await text('#cue'), /open your eyes/i);
     await click('previous');
@@ -513,27 +513,27 @@ async function main() {
     assert.equal(await text('#phase'), 'Slow walking');
     await advance(303);
     assert.equal(await text('#phase'), 'Standing movement');
-    await advance(21);
-    assert.match(await text('#cue'), /lift both hands.*lower them to your sides/i);
+    await advance(36);
+    assert.match(await text('#cue'), /lift your hands.*lower your arms and rest/i);
     await click('pause');
     assert.match(await text('#cue'), /arms hang at your sides/);
     await click('pause');
-    await advance(219);
+    await advance(204);
     assert.equal(await text('#phase'), 'Seated movement');
-    await advance(23);
-    assert.match(await text('#cue'), /Lift your hands.*back on your thighs and rest/);
-    await click('pause');
-    assert.match(await text('#cue'), /palms down, on your thighs/);
-    await click('pause');
-    assert.match(await text('#cue'), /Lift your hands.*back on your thighs and rest/);
     await advance(13);
+    assert.match(await text('#cue'), /Lift your hands.*back on your thighs and rest/);
+    await click('pause');
+    assert.match(await text('#cue'), /both hands on your thighs/);
+    await click('pause');
+    assert.match(await text('#cue'), /Lift your hands.*back on your thighs and rest/);
+    await advance(11);
     await click('pause');
     await click('pause');
     assert.equal(await text('#phase'), 'Rest between movements');
-    assert.match(await text('#cue'), /palms down, on your thighs/);
-    await advance(144);
-    assert.equal(await text('#phase'), 'Settle into the chair');
-    assert.match(await text('#cue'), /both hands, palms down, on your thighs/i);
+    assert.match(await text('#cue'), /both hands on your thighs/);
+    await advance(156);
+    assert.equal(await text('#phase'), 'Sit clear of the backrest');
+    assert.match(await text('#cue'), /both hands on your thighs/i);
     await advance(14);
     assert.match(await text('#cue'), /eyes open/);
     await advance(282);
@@ -606,7 +606,7 @@ async function main() {
     await page.reload();
     assert.equal(await text('h1'), 'Daily practice');
     await click('start');
-    assert.match(await text('#cue'), /notice if you still sense the pause/);
+    assert.match(await text('#cue'), /quiet stays in the background/);
     await finish();
     await click('ready');
     assert.equal((await state()).level, 183);
@@ -791,8 +791,12 @@ async function main() {
     assert.equal(checkpoint.active.step, 3);
     assert.equal(checkpoint.prefs.voice, 'cedar');
     await returning.locator('[data-act=next]').click();
-    assert.match(await returning.locator('#cue').innerText(), /Tip forward slightly.*come upright/);
-    for (const pattern of [/left.*right.*middle/, /Sit back in your chair/, /Gently close your eyes/]) {
+    assert.match(await returning.locator('#cue').innerText(), /Gently close your eyes/);
+    for (const pattern of [
+      /Rock very slightly forward and back/,
+      /left and right/,
+      /effort to stay upright/,
+    ]) {
       await returning.locator('[data-act=next]').click();
       assert.match(await returning.locator('#cue').innerText(), pattern);
     }

@@ -8,7 +8,7 @@ const extra = 'learn';
 const root = [
   [14, 'settle'],
   [30, 'centre'],
-  [47, 'welcome', extra],
+  [47, 'centerFeel', extra],
   [64, 'scanA'],
   [84, 'scanB'],
   [111, 'scanC'],
@@ -83,13 +83,13 @@ export function routineSettings(raw) {
 const settle = [...root, [186, 'rhythm'], [235, 'alert'], [290, 'reset', true]];
 const observe = [
   [340, 'investigate'],
-  [402, 'witness', true],
+  [402, 'inquire'],
   [460, 'passA'],
   [512, 'passB', true],
   [569, 'spaceA'],
-  [644, 'allow', true],
+  [644, 'gapFeel'],
   [715, 'before'],
-  [794, 'fallback', true],
+  [794, 'fallback'],
 ];
 const care = [
   [335, 'selfA'],
@@ -109,7 +109,7 @@ const alternate = [
   [330, 'selfA'],
   [362, 'closeA'],
   [399, 'everyoneA'],
-  [432, 'everyoneC', true],
+  [432, 'wider'],
   [470, 'passA'],
   [516, 'spaceA'],
   [563, 'switchB'],
@@ -123,7 +123,7 @@ const inquiry = [
   [398, 'askB'],
   [466, 'askC', true],
   [530, 'askD'],
-  [601, 'askA'],
+  [601, 'askDeep'],
   [685, 'askE'],
   [756, 'alert', true],
   [810, 'steady', true],
@@ -134,8 +134,8 @@ export const cycle = [
     title: 'Watch thoughts pass',
     source: [31, 578],
     end: 'use',
-    aim: 'Count each new thought once. At the cue, stop counting and notice the pause after each thought.',
-    why: 'If a story carries you away, follow one breath at your belly. Return to the end of the next thought.',
+    aim: 'Count each new thought once. When the pause between thoughts becomes clear, let the count go and stay with the pause.',
+    why: 'If a story takes you away, label it and notice how it changes. Return to your breathing until steady, then start again.',
 
     cues: observe,
   },
@@ -145,7 +145,7 @@ export const cycle = [
     source: [11, 1437],
     end: 'help',
     aim: 'Start with yourself, then include a friend, a passerby, someone from a small disagreement and finally everyone.',
-    why: 'Leave a breath between wishes. Keep the disagreement minor and let the memory go if it upsets you.',
+    why: 'Notice which roles you assign each person and yourself. Let those expectations loosen. Leave the memory if it upsets you.',
     cues: care,
   },
   {
@@ -162,7 +162,7 @@ export const cycle = [
     title: 'Catch the first hint',
     source: [31, 655],
     end: 'intention',
-    aim: 'Notice the weight of your left hand resting on your thigh. Later, notice the first hint of a new thought.',
+    aim: 'If a sensation interrupts you, explore how it changes. Later, notice the first hint of a new thought.',
     why: 'When the thought count stops, listen for the moment before words form. If you drift, feel one breath at your belly.',
     cues: [
       [339, 'senseA'],
@@ -173,7 +173,7 @@ export const cycle = [
       [621, 'spaceB', true],
       [688, 'before'],
       [754, 'allow'],
-      [810, 'fallback', true],
+      [810, 'fallback'],
     ],
   },
   {
@@ -182,7 +182,7 @@ export const cycle = [
     source: [11, 1552],
     end: 'listen',
     aim: 'After yourself and a friend, picture the last person you passed on the street. Wish them well and gradually include everyone.',
-    why: 'Picture the person arriving home. Silently say “May you be well.” For the whole street, use “May we all be well.”',
+    why: 'Notice how your view changes when you see a passerby as someone with a whole life of their own. Let that recognition widen.',
     cues: [
       [336, 'selfA'],
       [395, 'closeA'],
@@ -215,8 +215,8 @@ export const cycle = [
     title: 'Stay with one question',
     source: [16, 756],
     end: 'intention',
-    aim: 'Ask “Who am I?” Hear the first answer once. Feel one full breath at your belly, then ask again.',
-    why: 'Follow the movement of your belly as you wait. If you start explaining, finish the current word and return to your breathing.',
+    aim: 'Ask “Who am I?” Acknowledge each answer with a silent thank you. Ask again, leaving room for a different response.',
+    why: 'Pictures and sensations can be replies. If a story takes over, name it, follow two breaths and ask again.',
     cues: inquiry,
   },
 ];
@@ -233,7 +233,7 @@ function savedDaily(raw) {
       day,
       title: 'A short return',
       minutes: 5,
-      aim: 'Let the chair take your weight. Notice the pace of two breaths as your belly settles each time.',
+      aim: 'Recall your balance. Follow the belly through two breaths and notice how their pace changes.',
       why: 'A short sit keeps the habit going on a busy day. Your usual length and optional exercises will return next time.',
       hint: cues.bridge,
       source: source([1, 2214]),
@@ -265,7 +265,7 @@ function savedDaily(raw) {
   section(offset, 'Settle into the chair');
   section(offset + root.find(([, key]) => key === 'scanA')[0], 'Scan down three lines');
   section(offset + settle.find(([, key]) => key === 'rhythm')[0], 'Follow your belly');
-  sequence.push([offset, 'arrive']);
+  sequence.push([offset, 'upright']);
   for (const [at, key, extra] of settle) if (!extra || !r.sparse) sequence.push([offset + at, key]);
   // Extra minutes go to the main practice, never to the instructions for getting seated.
   const stamp = (t) => offset + t + Math.round((Math.max(0, t - 330) / 530) * (r.minutes - 15) * 60);
@@ -274,7 +274,7 @@ function savedDaily(raw) {
     ? [
         ...item.cues.filter(([at]) => at < 660),
         [700, 'togetherA'],
-        [756, 'togetherB', true],
+        [756, 'togetherB'],
         [809, 'togetherC'],
       ]
     : item.cues;
@@ -316,7 +316,7 @@ function savedDaily(raw) {
 }
 const opening = [
   [14, 'settle'],
-  [30, 'centerAgain'],
+  [30, 'balanceRecall'],
   [50, 'centerFeel', true],
   [70, 'frontMap'],
   [109, 'backMap'],
@@ -332,8 +332,7 @@ const dailyPrompts = {
   roles: 'roleOther',
   askB: 'askThank',
   askC: 'askImage',
-  witness: 'thoughtTone',
-  allow: 'gapFeel',
+  allow: 'gapParts',
 };
 export function dailyLesson(raw, saved = false) {
   if (saved) return savedDaily(raw);
@@ -345,7 +344,7 @@ export function dailyLesson(raw, saved = false) {
       ...savedDaily(r),
       sequence: [
         [14, 'settle'],
-        [30, 'centerAgain'],
+        [30, 'balanceRecall'],
         [57, 'wholeRecall'],
         [85, 'quickRoot'],
         [120, 'rootTouch'],
@@ -360,15 +359,15 @@ export function dailyLesson(raw, saved = false) {
     ? [
         ...item.cues.filter(([at]) => at < 660),
         [700, 'togetherA'],
-        [756, 'togetherB', true],
+        [756, 'togetherB'],
         [809, 'togetherC'],
       ]
     : item.cues;
   const stamp = (t) => t + Math.round((Math.max(0, t - 330) / 530) * (r.minutes - 15) * 60);
   const sequence = opening.filter(([, , reminder]) => !reminder || !r.sparse);
   for (const [t, k, reminder] of focus) {
-    if (reminder && r.sparse && k !== 'everyoneC') continue;
-    const key = k === 'everyoneC' && item.key === 'combine' ? 'wider' : (dailyPrompts[k] ?? k);
+    if (reminder && r.sparse) continue;
+    const key = dailyPrompts[k] ?? k;
     sequence.push([stamp(t), key]);
   }
   const reading = r.additions.includes('read');

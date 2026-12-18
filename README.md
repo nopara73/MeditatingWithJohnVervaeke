@@ -6,7 +6,7 @@ An independent browser course adapted from John Vervaeke’s teaching. The first
 
 Follow [the movement of your belly](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=923s). Notice it expand as you breathe in and settle as you breathe out. If the movement is faint, let it stay small. When your mind wanders, come back to the next breath.
 
-As in [John’s first guided sit](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=1224s), start with your eyes open and close them when the voice asks. Keep them closed until the voice asks you to open them. Keep your eyes open for movement and reading. With bells only, silence or the app volume at zero, keep your eyes open to read each new instruction.
+As in [John’s first guided sit](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=1224s), start with your eyes open and close them when the voice asks. Keep them closed until the voice asks you to open them. In guided practice, close your eyes **before** the small balance movements. Standing, walking, preparatory hand movements and reading use open eyes. With bells only, silence or the app volume at zero, keep your eyes open to read each new instruction.
 
 ## Learning the practice
 
@@ -20,12 +20,12 @@ Open **Progress** to see your course position and history. **Repeat** lets you p
 
 ## What each part teaches
 
-The links go to the relevant instruction in John’s series. Each session has its own link in the session guide. The sequence and timings here are our teaching decisions.
+[Read the exercise-by-exercise review](CURRICULUM.md) for the purpose of each practice and where the app adapts the teaching. The links below go to the relevant instruction in John’s series. Each session has its own link in the session guide. The sequence and timings here are our teaching decisions.
 
 | Sessions | Minutes | What changes |
 | --- | --- | --- |
 | 1–3 | 2 | Follow the belly as [one breath comes and goes](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=923s). |
-| 4–9 | 3–4 | [Find your balance](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=645s) sitting upright just clear of the backrest. Tip forward and return upright. Shift left and right. Rest against the chair before the small head movements introduced in session 6. Close your eyes at the voice cue after the movements. |
+| 4–9 | 3–4 | [Find your balance](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=606s) by feel. Sit upright clear of the backrest. In voice mode close your eyes at the cue. Make smaller and smaller sways front to back and side to side, first with the body and from session 6 with the head. Stay balanced, release excess tension and remember how that feels. |
 | 10–13 | 4 | [Name an interruption](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=991s), let its story go and come back. Treat the moment of noticing as a successful repetition. |
 | 14–27 | 4–8 | [Root](https://www.youtube.com/watch?v=qsE_XxfFQ0w&t=1457s) by learning how to attend to one point. Then follow the front, back and middle paths separately. Pause at four places on each, connect the paths below the chair and repeat from memory. |
 | 28–33 | 9–10 | [Flow](https://www.youtube.com/watch?v=quJgxBZoNfc&t=869s) from a small area below the navel to the whole torso. Keep the belly in the foreground. |
@@ -37,22 +37,22 @@ The links go to the relevant instruction in John’s series. Each session has it
 | 106–116 | 15–16 | [Count the starts of thoughts](https://www.youtube.com/watch?v=oszQ5QL11W8&t=578s). Drop the count and explore the intervals, including what happens when you cannot find one. |
 | 117–125 | 16–20 | Sustain goodwill and practise observation separately. Move from one to the other once, then [change direction with each breath](https://www.youtube.com/watch?v=O8rZNE0hVyA&t=605s). |
 | 126–133 | 16 | [Reflective reading](https://www.youtube.com/watch?v=j_dUgJCja48&t=1135s) after sitting. Hear the words, notice a response, try a perspective and identify a decision it changes. |
-| 134–145 | 16 | [Standing practice](https://www.youtube.com/watch?v=OWiANJeO_yc&t=166s) covers balance, gentle opening and closing, arcs, turning from the hips and tracing the paths to the feet. |
-| 146–153 | 15 | [Seated movement](https://www.youtube.com/watch?v=H9-OOklMJCY&t=356s) at four heights gives way to imagining expansion and return with the hands resting. |
+| 134–145 | 16 | [Standing practice](https://www.youtube.com/watch?v=OWiANJeO_yc&t=267s) covers balance, gentle opening and closing, arcs, turning from the hips and tracing the paths to the feet. |
+| 146–153 | 15 | [Seated movement](https://www.youtube.com/watch?v=H9-OOklMJCY&t=356s) at six levels gives way to expanding and returning at seven points with the hands resting. |
 | 154–159 | 14 | [Two notes](https://www.youtube.com/watch?v=XEwIXVhK3p4&t=352s) after the opening. Practise a low “Om”, then a higher “One”. Notice the change back to silence. |
-| 160–177 | 17 | [Shift weight and roll through a step](https://www.youtube.com/watch?v=pBn_Sqv5N_g&t=86s), [turn and coordinate the breath](https://www.youtube.com/watch?v=9iptXZW3JD8&t=128s), [keep the sense of support](https://www.youtube.com/watch?v=BMqbW0M6VUw&t=88s) and [add the arms](https://www.youtube.com/watch?v=fE0A5zHzAms&t=195s). |
+| 160–177 | 17 | [Shift weight and roll through a step](https://www.youtube.com/watch?v=pBn_Sqv5N_g&t=210s), [turn and coordinate the breath](https://www.youtube.com/watch?v=9iptXZW3JD8&t=128s), [keep the sense of support](https://www.youtube.com/watch?v=BMqbW0M6VUw&t=88s) and [add the arms](https://www.youtube.com/watch?v=fE0A5zHzAms&t=195s). |
 | 178–181 | 27, 21 | Rehearse transitions. Start with movement into sitting, then try sound, silence and a reading. |
 | 182–183 | 33 | Put the [routine](https://www.youtube.com/watch?v=pBn_Sqv5N_g&t=1848s) together. Walk for 5 minutes, stand for 4, move seated for 3, sit for 15 with 2 additional minutes of sound inside the sit and read for 4. |
 
-From session 10 on, feel how the chair supports you without repeating the torso movements. The four opening skills recur throughout. As they become familiar, a short cue stands in for the detailed walk-through. A new movement gets a familiar 12-minute seated practice alongside it. This is why a session can be shorter than the one before it. Goodwill, inquiry and observing thoughts each get focused practice. The daily rotation keeps these distinct.
+From session 10 on, use the movements until you recognise the balance by feel. Once familiar, you can settle directly into it. If you lose it, [make a small adjustment](https://www.youtube.com/watch?v=vV0lxsAWp0c&t=1476s). John discusses [back support](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=381s) for people who need it after centering. The four opening skills recur throughout. As they become familiar, a short cue stands in for the detailed walk-through. A new movement gets a familiar 12-minute seated practice alongside it. This is why a session can be shorter than the one before it. Goodwill, inquiry and observing thoughts each get focused practice. The daily rotation keeps these distinct.
 
 ### Where this adaptation differs
 
-The course uses a supported chair, one attention point at the lower belly and ordinary breathing throughout. It leaves out pulse checks, prolonged arm holds, prescribed breath ratios, doctrinal explanations and ritual commitments. The movement lessons use short, separate movements with a return to rest, and three steps of clear space for walking. The linked demonstrations show John’s longer forms. His five commitments become specific everyday rehearsals. The app uses original short readings. The two vocal sounds are a listening exercise. Overlapping observation and goodwill is an optional experiment in daily practice.
+The first three sessions use a chair back for support. Subsequent sessions use a chair for upright sitting. The lower belly is the regular breath anchor. Movements use natural breathing. It leaves out pulse checks, prolonged arm holds, prescribed breath ratios, doctrinal explanations and ritual commitments. The movement lessons use short, separate movements with a return to rest, and three steps of clear space for walking. The linked demonstrations show John’s longer forms. His five commitments become specific everyday rehearsals. The app uses original short readings. The two notes train changes in attention through sound. Sessions 123–125 introduce the possibility of overlap between observation and goodwill. The daily setting for overlap is optional.
 
 ## Daily practice
 
-The [seven-session rotation](https://www.youtube.com/watch?v=O8rZNE0hVyA&t=1022s) goes from observation to goodwill to combining them, twice, then ends with a question. It moves forward when you finish a full session. Missed days leave your place intact.
+Our [seven-session rotation](https://www.youtube.com/watch?v=O8rZNE0hVyA&t=1022s) goes from observation to goodwill to combining them, twice, then ends with a question. It moves forward when you finish a full session. Missed days leave your place intact. This follows the example at the end of the introductory course. John later describes [other schedules](https://www.youtube.com/watch?v=XEwIXVhK3p4&t=1722s), including less frequent questioning.
 
 - **Timing.** Start at 15 minutes. When you’re ready, open **Settings → Edit daily routine** for 20, 25 and 30 minutes. The extra time goes to the main exercise. A one-off five-minute session preserves your usual settings and rotation. See [daily duration](https://www.youtube.com/watch?v=AdL9Yd0lB_k&t=2214s) and [increasing the challenge](https://www.youtube.com/watch?v=vV0lxsAWp0c&t=1287s).
 - **Changing direction.** As you breathe in, wish everyone well. As you breathe out, notice the pause between thoughts. Keep breathing naturally. If you lose track, follow one full breath at your belly and resume the wish on the next inbreath. Exploring [overlap](https://www.youtube.com/watch?v=O8rZNE0hVyA&t=881s) is optional and off by default.
