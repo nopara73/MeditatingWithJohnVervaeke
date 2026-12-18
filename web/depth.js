@@ -55,9 +55,9 @@ export const transfer = [
     [26, 2862],
     'Bring a conversation back',
     'Rehearse one small repair',
-    'Revisit the last time you tried to pause. Notice what you heard and what you missed.',
+    'Recall your last conversation. Notice what you heard before you started to reply.',
     'Use a small missed opportunity to rehearse a different response. If you have not had a conversation since the last sit, use your most recent one.',
-    'Notice the moment you started to rush. Picture pausing a little earlier.',
+    'If you felt rushed, picture hearing the last word before replying.',
     'recallUse',
     [
       ...watch,
@@ -83,7 +83,7 @@ export const transfer = [
     'want',
     'Notice the urge to buy',
     'Find the need behind a purchase',
-    'Bring one recent purchase to mind and feel the moment of wanting it.',
+    'Recall the last thing you wanted to buy. Notice what wanting it felt like.',
     'Carry the pause into your next purchase. Notice the need the item is meant to meet.',
     'Name the need before making a purchase.',
     'objectLife',
@@ -152,7 +152,7 @@ export const depth = [
     'A sentence counts as one thought, even when it has several words. The count helps distinguish one thought from the next.',
     'Count the beginning of a thought once. Leave its story unfinished.',
     'passA',
-    [...count, [728, 'passC'], [816, 'passA', extra], [861, 'intention']],
+    [...count, [728, 'passC'], [816, 'passB', extra], [861, 'intention']],
   ),
   skill(
     'space',
@@ -243,7 +243,7 @@ export const depth = [
     'Let the breath set the pace',
     'As you breathe in, wish everyone well. As you breathe out, notice the pause between thoughts.',
     'The breath keeps its own pace. Even a brief glimpse of each direction is enough. If switching becomes rushed, come back to two ordinary breaths.',
-    'Keep the same direction on each breath. Let a missing pause pass.',
+    'If there’s no clear pause, let the breath out naturally. Begin again on the next breath in.',
     'switchB',
     [
       ...prepare,

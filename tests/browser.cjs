@@ -378,13 +378,60 @@ async function main() {
       assert.ok((await text('.eyeline')).toLowerCase().includes('session ' + (step + 1) + ' of 183'));
       assert.match(await text('.eyeline'), new RegExp(sessions[step].guidance ?? 'New skill', 'i'));
       assert.equal(await text('h1'), sessions[step].title);
-      if (step === 3) assert.equal(await text('h1'), 'Find your balance');
+      if (step === 3) {
+        assert.equal(await text('h1'), 'Find your balance');
+        assert.match(await text('.aim'), /upright.*clear of the backrest/);
+        await setting('notes');
+        assert.match(
+          await text('.lesson-prep'),
+          /Before you move[\s\S]*clear of the backrest[\s\S]*After both weight shifts[\s\S]*Sit back/,
+        );
+        await modal('close');
+      }
       if (step % 40 === 0) console.log(engine, 'reached session', step + 1);
       if (step === 181) assert.equal(await text('#amount'), '33');
       if (step > 2) assert.ok((await text('.previous-stop')).includes('Session ' + step + ' complete'));
       await noOverflow();
       await click('start');
       assert.equal((await state()).active.minutes, minutes);
+      if (step === 3) {
+        assert.match(await text('#cue'), /eyes open.*clear of the backrest/i);
+        await advance(18);
+        assert.match(await text('#cue'), /Tip forward slightly.*come upright/);
+        await click('pause');
+        assert.match(await text('#cue'), /just clear of the backrest/);
+        await click('end');
+        await modal('save');
+        await page.reload();
+        assert.match(await text('.rest'), /just clear of the backrest/);
+        assert.doesNotMatch(await text('.intro'), /sit back|close your eyes/i);
+        await click('start');
+        assert.match(await text('#cue'), /Tip forward slightly/);
+        await advance(18);
+        assert.match(await text('#cue'), /left.*right.*middle/);
+        await advance(20);
+        assert.match(await text('#cue'), /Sit back in your chair/);
+        await advance(14);
+        assert.match(await text('#cue'), /Keep your eyes open/);
+      }
+      if (step === 5) {
+        await advance(92);
+        assert.match(await text('#cue'), /tiny nod/);
+        await click('pause');
+        assert.match(await text('#cue'), /Sit back in your chair/);
+        await click('pause');
+        await advance(20);
+        assert.match(await text('#cue'), /Tip your head/);
+      }
+      if (step === 161) {
+        await advance(55);
+        assert.match(await text('#cue'), /three steps out and three back/);
+        await advance(51);
+        assert.match(await text('#cue'), /walk back.*chair.*face the path/);
+        await click('pause');
+        assert.match(await text('#cue'), /beside your chair facing the path/);
+        await click('pause');
+      }
       if (step === 17 || step === 23 || step === 181) {
         await click('next');
         await page.keyboard.press('End');
@@ -743,6 +790,12 @@ async function main() {
     assert.equal(checkpoint.log.length, 3);
     assert.equal(checkpoint.active.step, 3);
     assert.equal(checkpoint.prefs.voice, 'cedar');
+    await returning.locator('[data-act=next]').click();
+    assert.match(await returning.locator('#cue').innerText(), /Tip forward slightly.*come upright/);
+    for (const pattern of [/left.*right.*middle/, /Sit back in your chair/, /Gently close your eyes/]) {
+      await returning.locator('[data-act=next]').click();
+      assert.match(await returning.locator('#cue').innerText(), pattern);
+    }
     await returning.close();
     console.log('Previous release and overnight return passed');
     if (!external && engine === 'chromium') {

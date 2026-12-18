@@ -1,8 +1,15 @@
 import { cues } from './cues.js';
 import { skill, extra, settle, balance, grounded, flowing, opening, independent } from './skill.js';
 
-const seated = [...settle, [30, 'align']];
-const movement = [...seated, [50, 'hips'], [80, 'sides']];
+// Only these first balance exercises need space to move. Arrive at the
+// backrest before closing the eyes. Later sits recall balance at rest.
+const movement = [
+  [0, 'upright'],
+  [16, 'hips'],
+  [34, 'sides'],
+  [54, 'arrive'],
+];
+const head = [...movement, [70, 'align', extra], [90, 'nod'], [110, 'tilt'], [130, 'settle']];
 const findBreath = [...settle, [30, 'centerAgain'], [54, 'centerFeel'], [78, 'breathA']];
 const gentle = [...balance, [100, 'rootMethod']];
 const front = [
@@ -70,11 +77,11 @@ export const foundations = [
     [1, 645],
     'Find your balance',
     'Settle in the middle',
-    'Sit back in your chair. Rock gently forward and back, then side to side. Make each movement smaller until you settle.',
-    'Begin against the backrest, with your knees level with your hips and feet planted. Keep your hands resting on your thighs. A tiny movement is enough.',
-    'Let each sway get smaller and feel the chair take your weight.',
+    'Sit upright, just clear of the backrest. Tip forward a little and return upright. Then shift your weight left and right.',
+    'Keep both feet flat and your hands on your thighs. Return only as far as upright each time. After both movements, rest against the back of the chair.',
+    'Start just clear of the backrest. Make the second movement smaller each time.',
     'hips',
-    [...movement, [108, 'seatA', extra], [132, 'breathA']],
+    [...movement, [68, 'settle'], [93, 'seatA', extra], [129, 'breathA']],
   ),
   skill(
     'head',
@@ -82,11 +89,11 @@ export const foundations = [
     [1, 664],
     'Balance your head',
     'Let your head settle',
-    'Once your body settles, make a tiny nod. Then tilt your head a little to each side. Finish with your chin level.',
+    'After the weight shifts, support your back before you make a tiny nod and tilt your head to each side.',
     'Keep the movement easy. The aim is to find where your head rests with the least effort.',
     'Let each tiny movement finish with your head balanced over your shoulders.',
     'nod',
-    [...movement, [102, 'nod'], [121, 'tilt'], [139, 'align', extra], [155, 'seatReturn']],
+    [...head, [151, 'seatReturn']],
   ),
   skill(
     'memory',
@@ -94,19 +101,11 @@ export const foundations = [
     [1, 697],
     'Remember the feeling',
     'Find the same ease again',
-    'Let the chair take your weight. Notice how little effort you need to stay upright.',
+    'After the weight shifts and head movements, let your shoulders relax. Remember the feeling of support.',
     'Remember the feel of support so that later you can recognise it again without checking every part of your posture.',
     'Recognise the balance of support and ease as you breathe.',
     'sink',
-    [
-      ...movement,
-      [103, 'nod'],
-      [124, 'tilt'],
-      [144, 'sink'],
-      [166, 'memorize'],
-      [188, 'release', extra],
-      [208, 'breathA'],
-    ],
+    [...head, [146, 'sink'], [166, 'memorize'], [188, 'release', extra], [208, 'breathA']],
   ),
   skill(
     'name',
@@ -221,17 +220,16 @@ export const foundations = [
     'Settle from head to seat',
     'Trace each path at your own pace. Pause at its four familiar stops and let it continue into the ground.',
     'Recall the eyes, chest, belly and seat down the front. Trace the back next, then the inside. Give each stop time.',
-    'Use the pauses to soften, feel more clearly and release.',
+    'Pause at each familiar spot before moving down the next part of the path.',
     'paths',
     [
       ...settle,
-      [30, 'ownOpen'],
-      [54, 'centerFeel', extra],
-      [100, 'paths'],
-      [123, 'pauseRoot'],
-      [148, 'frontMap', extra],
-      [235, 'backMap', extra],
-      [321, 'coreMap', extra],
+      [30, 'centerAgain'],
+      [60, 'paths'],
+      [95, 'pauseRoot'],
+      [124, 'ownOpen'],
+      [213, 'rootLost', extra],
+      [320, 'pauseRoot', extra],
       [408, 'joinRoot'],
       [438, 'rootRecall'],
     ],
@@ -321,7 +319,7 @@ export const foundations = [
       ...flowing,
       [389, 'countRule'],
       [415, 'tallyA'],
-      [458, 'countAnchor'],
+      [458, 'tallyB'],
       [504, 'plainCount', extra],
       [557, 'tallyC', extra],
     ],
@@ -333,7 +331,7 @@ export const foundations = [
     'Recover the thread',
     'Remember the last clear breath',
     'When you drift, let the count go. Recall the feel of the last clear breath. Name the distraction and start again.',
-    'Use that memory to recover the quality of attention you had just before drifting. There is no target count.',
+    'After a distraction, count the next full breath as one. There is no target count.',
     'Recall how it felt to follow a breath and use that to come back.',
     'countReset',
     [
@@ -341,7 +339,7 @@ export const foundations = [
       [389, 'countAnchor'],
       [451, 'countReset'],
       [476, 'countBegin'],
-      [532, 'countAnchor', extra],
+      [532, 'tallyC', extra],
       [588, 'freeReturn'],
     ],
   ),

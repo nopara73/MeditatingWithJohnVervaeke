@@ -179,7 +179,7 @@ export const movement = [
     [55, 430],
     'Open at two heights',
     'Move from waist to chest',
-    'Stand beside your chair. Open and close your hands first at the waist and then at chest height.',
+    'Stand beside your chair. Move your hands apart and together at waist height, then at chest height.',
     'Let each movement finish with your arms at your sides. Keep your shoulders at ease.',
     'Feel how the same movement changes at each height.',
     [
@@ -198,7 +198,7 @@ export const movement = [
     'Let the breath lead the movement',
     'Stand beside your chair. Let an easy breath carry one lift and return. Trace the same arc with attention alone.',
     'The lift is brief. Feel the back of your body on the way up and the front on the way down.',
-    'Let the movement follow a breath at its usual pace.',
+    'Let one natural breath set the pace of one lift and return.',
     [
       ...stand,
       [82, 'standRise'],
@@ -214,7 +214,7 @@ export const movement = [
     'Let the hips start the turn',
     'Feel the shoulders follow',
     'Stand beside your chair. Begin a small turn from the hips and let your arms follow loosely.',
-    'Use an easy range with the feet planted. Return to face the path after each movement.',
+    'Keep the turn small and let your arms swing freely. Finish facing forward with your arms at your sides.',
     'Keep the turn small and smooth from beginning to end.',
     [
       ...stand,
@@ -248,7 +248,7 @@ export const movement = [
     [65, 356],
     'Bring the movement to the chair',
     'Let the hands settle',
-    'Sit back in your chair with your feet flat. Open your hands at the cue and let them rest on your thighs again.',
+    'Sit back in your chair with your feet flat. Lift your hands just above your thighs, move them apart and together, then rest them again.',
     'With your eyes open, notice the transition from movement to support. Keep your breathing easy.',
     'Notice when your thighs take the full weight of your hands again.',
     [...chair, [52, 'sitCircle'], [84, 'sitOpen', extra], [114, 'sitCircle'], [149, 'sitSweep']],
@@ -259,7 +259,7 @@ export const movement = [
     'Move down through four levels',
     'Trace a path with movement',
     'Sit back in your chair. Work down from face to chest, lower ribs and belly. Rest your hands between movements.',
-    'Keep the movements small. The last pass traces the path with attention alone.',
+    'Keep the movements small. Feel the weight return to your thighs each time.',
     'Descend through the four levels, returning to rest after each movement.',
     [
       ...chair,
@@ -344,7 +344,7 @@ export const resonance = [
       [0, 'toneIn'],
       [25, 'toneOut'],
       [50, 'tonePair'],
-      [79, 'tonePair', extra],
+      [79, 'toneRepeat', extra],
       [101, 'toneQuiet'],
     ],
   ),
@@ -355,6 +355,12 @@ const path = [
   [0, 'walkStart'],
   [24, 'walkCenter'],
   [55, 'walkWeight'],
+];
+const route = [
+  [0, 'walkStart'],
+  [21, 'walkCenter'],
+  [42, 'walkWeight'],
+  [63, 'tripRule'],
 ];
 const end = [[277, 'walkBack']];
 export const walking = [
@@ -384,7 +390,7 @@ export const walking = [
     'Leave a hip-width space between the two tracks of your feet. Finish each trip by the chair before reading again.',
     'Feel when your weight leaves the back foot as you step.',
     [
-      ...path,
+      ...route,
       [85, 'walkRock'],
       [122, 'walkStep'],
       [163, 'walkLanes'],
@@ -420,7 +426,7 @@ export const walking = [
     'Turn by shifting your weight and stepping onto the free foot. Keep looking along the path.',
     'Take time to settle on each foot before the next step.',
     [
-      ...path,
+      ...route,
       [85, 'walkLanes'],
       [132, 'walkTurn'],
       [178, 'walkDraw', extra],
@@ -433,11 +439,11 @@ export const walking = [
     [84, 551],
     'Let the breath set the step',
     'Keep your breathing easy as you walk',
-    'Stand beside the chair. Draw a foot in as you breathe in and step forward as you breathe out.',
+    'Shift your weight to the left foot. Draw your right foot in as you breathe in. Step your right foot forward as you breathe out, then step back.',
     'The step follows the natural breath. If the timing gets awkward, stop by the chair and settle before continuing.',
     'Let each step be as small as it needs to be.',
     [
-      ...path,
+      ...route,
       [85, 'walkDraw'],
       [132, 'walkTime'],
       [164, 'clearStep', extra],
@@ -455,7 +461,7 @@ export const walking = [
     'Bring the seated experience of balance and support into motion. Stop beside the chair to read each cue.',
     'Feel your weight move without losing the sense of support.',
     [
-      ...path,
+      ...route,
       [86, 'walkStep'],
       [130, 'walkTime'],
       [181, 'walkRoot'],
@@ -466,10 +472,10 @@ export const walking = [
   walk(
     'brush',
     [91, 195],
-    'Brush past the knee',
+    'Add a hand sweep',
     'Let the hip lead the hand',
-    'Stand beside the chair. Add a small sweep past the knee to one step, then step back and rest.',
-    'Look at the path. Let the hand on the stepping side follow the hip. Each movement ends with the arms at rest.',
+    'Step forward with your left foot as you sweep your left hand out above your thigh. Step back and rest.',
+    'Keep your head up and your back upright. Let the hand on the stepping side follow the hip. Each movement ends with the arms at rest.',
     'Let the sweep finish at the same time as the step.',
     [
       ...path,
@@ -485,7 +491,7 @@ export const walking = [
     [91, 322],
     'Coordinate the two arms',
     'Let the arms finish with the step',
-    'Stand beside your chair. Let the opposite palm move forward while the nearer hand brushes past the knee.',
+    'Step with your left foot. Sweep your left hand out above your thigh as your right palm moves forward. Return to rest before changing sides.',
     'The arms follow the hips. Use one step at a time and return to rest. The movement is small and rounded.',
     'Feel the hip, knee and palm finish the movement together.',
     [
@@ -502,10 +508,10 @@ export const walking = [
     [91, 556],
     'Link the steps together',
     'Take the whole movement for a short walk',
-    'Stand beside the chair. Link the familiar brushing motion to the three steps out and back.',
+    'Stand beside the chair. Add the hand sweep to the three steps out and back.',
     'Let each step lead the arm movement. Return to rest by the chair between trips. Take that same balance into the seated practice.',
     'Feel the weight transfer lead each sweep of the arm.',
-    [...path, [91, 'walkArc'], [131, 'walkArcBack'], [174, 'walkRoot'], [224, 'walkTogether'], ...end],
+    [...route, [91, 'walkArc'], [131, 'walkArcBack'], [174, 'walkRoot'], [224, 'walkTogether'], ...end],
   ),
 ];
 

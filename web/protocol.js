@@ -40,8 +40,9 @@ export function makePlan(step, routine) {
 }
 
 const headings = {
-  align: 'Find a supported seat',
-  hips: 'Find the middle',
+  upright: 'Sit clear of the backrest',
+  align: 'Level your chin',
+  hips: 'Tip forward and return upright',
   sides: 'Balance from side to side',
   nod: 'Balance your head',
   tilt: 'Let your head settle',
@@ -106,9 +107,14 @@ const headings = {
 function lessonSections(lesson, track) {
   if (lesson.sections) return lesson.sections;
   if (lesson.previous) return [{ start: 0, title: lesson.title }];
-  const sections = [{ start: 0, title: 'Settle into the chair' }];
+  const balancing = track[0].key === 'upright';
+  const sections = [{ start: 0, title: balancing ? 'Find your balance' : 'Settle into the chair' }];
   for (const { at, key } of track) {
-    if (at > lesson.focusAt) break;
+    if (balancing && key === 'arrive') {
+      sections.push({ start: at, title: 'Rest against the chair' });
+      continue;
+    }
+    if (!at || at > lesson.focusAt) continue;
     const title = at === lesson.focusAt ? course[lesson.index].title : headings[key];
     if (title && sections.at(-1).title !== title) sections.push({ start: at, title });
   }
@@ -126,21 +132,12 @@ const screenText = {
     'Keep your eyes open. Sing a short low ohm on an easy breath out. Breathe normally afterwards.',
   readStart: 'Read the three lines on screen aloud, taking your time.',
   walkStart:
-    'Stand beside your chair. Keep your eyes open. Look at the path while walking. Read only when stopped beside the chair.',
-  walkStep:
-    'Walk three small steps, right foot first. Stop, turn with small steps and walk back. Stop by your chair to read.',
-  walkMove:
-    'Walk the same short path out and back. Feel your weight roll from heel to toes. Stop by your chair before reading.',
-  walkTurn:
-    'On the next trip, stop before turning with small steps. Walk back and stop by your chair to read.',
-  walkBreath: 'Walk out and back, feeling each heel meet the floor. Stop by your chair to read.',
-  walkFlow:
-    'As you walk out and back, notice when your weight leaves the back foot. Stop by your chair to read.',
-  walkStop: 'Stay beside your chair. Place your feet hip width apart. Feel both soles on the floor.',
+    'Stand beside your chair, feet hip width apart. Keep your eyes open. Look along the path while moving. Read only when stopped by the chair.',
 };
 // The last change of position determines where a learner can rest. Every
 // individual exercise starts and finishes there, including the arm movements.
 const positions = {
+  upright: 'upright',
   walkStart: 'walk',
   standStart: 'stand',
   sitDown: 'chair',
@@ -153,7 +150,6 @@ const movements = new Set([
   'sides',
   'nod',
   'tilt',
-  'centerAgain',
   'standRound',
   'standEase',
   'standRise',
@@ -176,35 +172,37 @@ const movements = new Set([
   'walkArcBack',
   'walkBrush',
   'walkBrushBack',
-  'walkTogether',
-  'walkStep',
-  'walkMove',
-  'walkTurn',
-  'walkFlow',
-  'walkBreath',
-  'walkLanes',
-  'walkDraw',
   'walkTime',
-  'walkNatural',
-  'walkRoot',
-  'centre',
-  'seatB',
-  'seatC',
   'walkWeight',
   'standBall',
   'standOpen',
   'standTurn',
   'standFlow',
   'sitOpen',
+  'sitDown',
 ]);
-// Read a walking cue only at the chair. Look at the path throughout the trip.
-for (const key of ['walkLanes', 'walkDraw', 'walkTime', 'walkNatural', 'walkRoot', 'walkTogether']) {
-  screenText[key] = cues[key] + ' Read the next cue at the chair.';
+// Each trip ends at its starting position. A resumed trip needs enough
+// time for both turns and the return, even when the words are brief.
+const trips = new Set([
+  'walkStep',
+  'walkMove',
+  'walkTurn',
+  'walkBreath',
+  'walkFlow',
+  'walkLanes',
+  'walkDraw',
+  'walkNatural',
+  'walkRoot',
+  'walkTogether',
+]);
+function postureAt(plan, t) {
+  return positions[plan.track.findLast((c) => c.at <= t && positions[c.key])?.key] ?? 'chair';
 }
 export function restAt(plan, t) {
-  const last = plan.track.findLast((c) => c.at <= t && positions[c.key]);
-  const position = positions[last?.key] ?? 'chair';
-  if (position === 'walk') return 'Stop beside your chair. Let your arms rest at your sides.';
+  const position = postureAt(plan, t);
+  if (position === 'upright') return cues.upright;
+  if (position === 'walk')
+    return 'Stop beside your chair facing the path. Let your arms rest at your sides.';
   if (position === 'stand') return 'Face forward beside your chair. Let both arms hang at your sides.';
   return cues.arrive;
 }
@@ -220,7 +218,7 @@ export function planFor(lesson, prefs = defaults) {
     .map(([at, key]) => ({
       at,
       key,
-      movement: movements.has(key),
+      movement: movements.has(key) || trips.has(key),
       text: spoken ? cues[key] : (screenText[key] ?? cues[key]),
     }));
   const sections = lessonSections(lesson, track);
@@ -246,18 +244,23 @@ export function planFor(lesson, prefs = defaults) {
 export function restOnResume(plan, t, index = cueAt(plan, t)) {
   const cue = plan.track[index];
   if (!cue.movement) return false;
-  // A one-off movement is over once its instruction has played. Leave at
-  // least fourteen seconds before the next cue for a complete restart.
   const remaining = (plan.track[index + 1]?.at ?? plan.total) - t;
-  return t - cue.at >= 10 || remaining < 14;
+  const minimum = trips.has(cue.key) ? 24 : 14;
+  return t - cue.at >= 10 || remaining < minimum;
 }
 export function instructionAt(plan, t) {
   const cue = plan.track[cueAt(plan, t)];
   const section = plan.sections.findLast((s) => s.start <= t);
   const title =
     {
-      arrive: 'Settle into the chair',
+      arrive: plan.track[0].key === 'upright' ? 'Rest against the chair' : 'Settle into the chair',
+      tripRule: 'Three steps each way',
+      walkTime: 'One step with the breath',
+      walkBack: 'Return to rest',
+      walkStop: 'Return to rest',
       readCatch: 'Notice one word',
+      readNext: 'Read the second passage',
+      proseBody: 'Picture the second passage',
       readBody: 'Feel your response',
       readLive: 'Try the perspective',
       readChange: 'What changes?',
@@ -308,14 +311,18 @@ export function setup(plan, t = 0) {
   if (t >= plan.total - 10) return 'Eyes open. Stay seated until the timer ends.';
   if (reading && t >= reading.start) return 'Keep your eyes open. Follow the passage on screen.';
   if (t < plan.sitStart) {
-    const start = track.findLast((c) => c.at <= t && positions[c.key]);
-    if (start?.key === 'walkStart')
+    const position = postureAt(plan, t);
+    if (position === 'upright')
+      return spoken
+        ? 'Keep your eyes open while you move. The voice will tell you when to close them.'
+        : 'Keep your eyes open. Follow the movements on screen.';
+    if (position === 'walk')
       return spoken
         ? 'Keep your eyes open and look along the path as you walk.'
         : 'Keep your eyes open. Look along the path. Stop beside your chair to read.';
-    if (start?.key === 'standStart')
+    if (position === 'stand')
       return 'Keep your eyes open. Let your arms rest at your sides between movements.';
-    if (start && start.key !== 'arrive')
+    if (track[0].key !== 'arrive')
       return spoken
         ? 'Keep your eyes open until the voice asks you to close them.'
         : 'Keep your eyes open to follow the screen.';

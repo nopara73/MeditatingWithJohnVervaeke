@@ -144,8 +144,8 @@ export const cycle = [
     title: 'Widen your concern',
     source: [11, 1437],
     end: 'help',
-    aim: 'Picture the last friend you spoke to. Widen the wish from that friend to everyone in the world.',
-    why: 'Picture the last friend you spoke to, then the last person you passed on the street. At each cue, extend the wish to the next person.',
+    aim: 'Start with yourself, then include a friend, a passerby, someone from a small disagreement and finally everyone.',
+    why: 'Leave a breath between wishes. Keep the disagreement minor and let the memory go if it upsets you.',
     cues: care,
   },
   {
@@ -181,7 +181,7 @@ export const cycle = [
     title: 'Picture a passerby',
     source: [11, 1552],
     end: 'listen',
-    aim: 'Picture the last person you passed on the street. Wish them well, then include everyone on your street.',
+    aim: 'After yourself and a friend, picture the last person you passed on the street. Wish them well and gradually include everyone.',
     why: 'Picture the person arriving home. Silently say “May you be well.” For the whole street, use “May we all be well.”',
     cues: [
       [336, 'selfA'],
@@ -202,7 +202,7 @@ export const cycle = [
     source: [36, 559],
     end: 'action',
     aim: 'As your belly expands, wish everyone well. As it settles, notice the pause between thoughts.',
-    why: 'Keep the same direction on every breath. If you lose track, follow one breath at your belly and resume the wish on the next breath in.',
+    why: 'If you lose track, follow one breath at your belly and resume the wish on the next breath in.',
     cues: [
       ...alternate.filter(([at]) => at < 660),
       [663, 'switchFree'],

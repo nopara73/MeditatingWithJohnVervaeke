@@ -6,7 +6,7 @@ const descriptions = [
     title: 'Slow walking',
     minutes: 5,
     intro:
-      'Clear space for three small steps beside your chair. Keep your eyes on the path. Walk out, stop, turn with small steps and walk back. Stop by your chair before reading the screen.',
+      'Clear a level path for three small steps. Look along the path. Stop and turn in small steps at each end. Finish beside the chair, facing the path, before reading.',
     demos: [
       [82, 86, 'First steps'],
       [84, 128, 'Turning'],
@@ -96,7 +96,7 @@ const blocks = {
   walk: [
     [0, 'walkStart'],
     [23, 'walkWeight'],
-    [47, 'walkHeel'],
+    [47, 'tripRule'],
     [72, 'walkStep'],
     [107, 'walkMove'],
     [145, 'walkLink'],

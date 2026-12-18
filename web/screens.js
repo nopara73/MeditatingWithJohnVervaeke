@@ -80,6 +80,7 @@ function dailyPreview(l) {
 // Show the first physical task before a mixed routine. The seated goal
 // belongs in the guide until the learner has returned to the chair.
 const preparation = {
+  upright: cues.upright,
   walkStart:
     'Clear a level path for three small steps. Stand beside your chair facing the path, arms loose at your sides.',
   standStart: 'Stand beside your chair with your feet hip width apart. Let your arms hang loosely.',
@@ -153,7 +154,8 @@ export function home(state, l, now = Date.now()) {
   const plan = planFor(l, prefs);
   const resume = active ? instructionAt(plan, active.elapsed) : null;
   const waiting = active && restOnResume(plan, active.elapsed);
-  const prep = preparation[plan.track[0].key];
+  const first = plan.track[0].key;
+  const prep = preparation[first];
   const task = l.light && !l.previous ? practiceSummary(l) : l.aim;
   const aim = waiting
     ? 'Rest until the next instruction.'
@@ -163,7 +165,10 @@ export function home(state, l, now = Date.now()) {
   const restorePosition =
     active &&
     active.elapsed < plan.sitEnd &&
-    !['arrive', 'sitDown', 'standStart', 'walkStart', 'sitMove', 'toneStart'].includes(resume.key);
+    (waiting ||
+      !['arrive', 'upright', 'sitDown', 'standStart', 'walkStart', 'sitMove', 'toneStart'].includes(
+        resume.key,
+      ));
   const action = active
     ? 'Resume'
     : repeating
@@ -176,10 +181,17 @@ export function home(state, l, now = Date.now()) {
   const last = !state.preview && !reviewing && state.log[0];
   const next = following(l, state);
   const number = l.daily ? l.day + 1 : (l.classic ?? l.step) + 1;
-  const orientation =
-    !active && !l.daily && plan.track[0].key === 'walkStart'
-      ? 'Clear a level path beside the chair. ' + setup(plan)
-      : setup(plan, active?.elapsed);
+  let orientation = setup(plan, active?.elapsed);
+  if (!active && !l.daily) {
+    if (first === 'upright' && l.key !== 'balance')
+      orientation = 'Start upright, just clear of the backrest. ' + orientation;
+    if (first === 'walkStart') {
+      const start = l.light ? 'Stand beside your chair. ' : '';
+      orientation = start + 'Clear a level path for three steps. ' + orientation;
+    }
+    if (first === 'standStart' && l.light) orientation = 'Stand beside your chair. ' + orientation;
+    if (first === 'sitMove' && l.light) orientation = 'Sit back in your chair. ' + orientation;
+  }
   const repeat = !l.daily && last?.step === l.step;
   const detail = active
     ? repeating
@@ -496,14 +508,17 @@ export function notes(l, busy, prefs) {
    <div class="lesson-prep">
      ${
        prep
-         ? `<h3>Start with ${plan.sections[0].title.toLowerCase()}</h3>
+         ? plan.track[0].key === 'upright'
+           ? `<h3>Before you move</h3><p>${prep}</p>
+           <h3>After both weight shifts</h3>`
+           : `<h3>Start with ${plan.sections[0].title.toLowerCase()}</h3>
        <p>${prep} ${setup(plan)}</p>
        <h3>When the seated practice begins</h3>`
          : '<h3>Getting ready</h3>'
      }
-     <p>${setup(plan, plan.sitStart - 1)}</p>
      ${l.aim !== cues.arrive || l.light ? `<p>${cues.arrive}</p>` : ''}
-     <p>When seated, let your thighs carry the weight of your hands. If you feel yourself bracing, shift a little and settle back into the chair.</p>
+     <p>${setup(plan, plan.sitStart - 1)}</p>
+     <p>When seated, let your thighs carry the weight of your hands. If you feel yourself bracing, relax your shoulders and let the backrest support you.</p>
      <p>${!l.daily && !l.previous ? l.hint : 'If you lose your place, feel your belly move with each breath until the next cue.'}</p>
    </div>
    ${sections}

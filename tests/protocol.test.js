@@ -244,6 +244,9 @@ test('The actual spoken sequence retains each critical element even on quieter p
     'joinRoot',
   );
   requireEach('flow', 'rib', 'backFlow', 'wholeFlow');
+  requireEach('count', 'countRule', 'tallyA', 'tallyB');
+  requireEach('response', 'responseA', 'responseB');
+  requireEach('paths', 'centerAgain', 'paths', 'pauseRoot', 'ownOpen', 'joinRoot');
   requireEach('recover', 'countAnchor', 'countReset', 'countBegin');
   requireEach(
     'care',
@@ -349,6 +352,134 @@ test('Three two-minute sits fade the guidance before introducing the first new s
   assert.ok(keys(makePlan(3)).includes('hips'));
 });
 
+test('Finish both seated weight shifts before using the backrest', () => {
+  for (let step = 3; step < 9; step++) {
+    const lesson = describe(step);
+    const state = restore({ level: step });
+    for (const guide of ['voice', 'bells', 'silent']) {
+      state.prefs.guide = guide;
+      state.active = null;
+      const plan = planFor(lesson, state.prefs);
+      const order = ['upright', 'hips', 'sides', 'arrive'];
+      if (step >= 5) order.push('nod', 'tilt');
+      ordered(plan, [...order, 'settle', 'leave']);
+      const opening = home(state, lesson);
+      assert.match(opening, /backrest/i);
+      assert.doesNotMatch(opening, /sit back|rock gently|against the chair/i);
+      const guideText = notes(lesson, false, state.prefs);
+      assert.match(
+        guideText,
+        /Before you move[\s\S]*just clear of the backrest[\s\S]*After both weight shifts[\s\S]*Sit back/,
+      );
+      const seat = plan.track.find((c) => c.key === 'arrive').at;
+      for (const [i, c] of plan.track.entries()) {
+        if (c.at < plan.sitStart) assert.match(setup(plan, c.at), /eyes open/i);
+        if (c.at < seat) {
+          assert.match(restAt(plan, c.at), /just clear of the backrest/);
+          assert.doesNotMatch(c.text, /sit back|against the chair|rock|lean back/i);
+        } else assert.equal(restAt(plan, c.at), cues.arrive);
+        if (!c.movement) continue;
+        for (const elapsed of [c.at + 1, plan.track[i + 1].at - 1]) {
+          state.active = { step, minutes: lesson.minutes, elapsed };
+          const saved = restore(state);
+          const resumed = home(saved, currentLesson(saved));
+          assert.equal(restOnResume(plan, elapsed), elapsed !== c.at + 1);
+          if (c.at < seat) {
+            assert.match(resumed, /just clear of the backrest/);
+            assert.doesNotMatch(resumed, /sit back|against the chair|close your eyes when you resume/i);
+          } else assert.match(resumed, /Sit back in your chair/);
+        }
+      }
+    }
+  }
+  assert.match(cues.hips, /forward slightly from your hips.*come upright.*smaller.*Finish upright/);
+  assert.match(cues.sides, /to the left.*to the right.*rest in the middle/);
+  assert.match(cues.centerAgain, /back supported.*both sides of the seat/);
+  for (const key of [
+    'seatB',
+    'seatC',
+    'centre',
+    'centerAgain',
+    'centerFeel',
+    'ownOpen',
+    'wholeRecall',
+  ]) {
+    assert.doesNotMatch(cues[key], /\b(?:lean|rock|sway|shift|tip|move)\b/i);
+  }
+});
+
+test('The end of each movement is a valid starting position for the next instruction', () => {
+  const trips = [
+    'walkStep',
+    'walkMove',
+    'walkTurn',
+    'walkBreath',
+    'walkFlow',
+    'walkLanes',
+    'walkDraw',
+    'walkNatural',
+    'walkRoot',
+    'walkTogether',
+  ];
+  function check(plan, legacy = false) {
+    let stance = 'chair',
+      closed = false,
+      route = false;
+    for (const [i, c] of plan.track.entries()) {
+      if (c.key === 'upright') stance = 'upright';
+      if (c.key === 'walkStart') stance = 'walking';
+      if (c.key === 'standStart') stance = 'standing';
+      if (c.key === 'tripRule') route = true;
+      if (c.key === 'sitDown') {
+        assert.ok(['walking', 'standing'].includes(stance));
+        stance = 'chair';
+      }
+      if (c.key === 'arrive') {
+        assert.ok(['upright', 'chair'].includes(stance));
+        stance = 'chair';
+      }
+      if (c.key === 'settle') {
+        assert.equal(stance, 'chair');
+        closed = plan.spoken;
+      }
+      if (c.key === 'readStart' || c.key === 'leave') closed = false;
+      if (c.movement) {
+        assert.ok(!closed && c.at < plan.sitStart, 'Movement after settling: ' + c.key);
+        assert.equal(restOnResume(plan, c.at), false, c.key);
+      }
+      if (['hips', 'sides'].includes(c.key)) assert.equal(stance, 'upright');
+      if (/^(sit(?!Down)|tone|nod|tilt|read)/.test(c.key)) assert.equal(stance, 'chair', c.key);
+      if (c.key.startsWith('stand')) assert.equal(stance, 'standing', c.key);
+      if (c.key.startsWith('walk')) assert.equal(stance, 'walking', c.key);
+      if (!trips.includes(c.key)) continue;
+      if (!legacy) assert.ok(route, 'No route before ' + c.key);
+      assert.match(c.text, /walk back|out and back/i, c.key);
+      assert.match(c.text, /chair.*fac(?:e|ing) the path/i, c.key);
+      assert.equal(c.text, cues[c.key]);
+      assert.ok(plan.track[i + 1].at - c.at >= 24, c.key);
+      assert.equal(restOnResume(plan, plan.track[i + 1].at - 15), true, c.key);
+      assert.match(restAt(plan, c.at), /beside your chair facing the path/i);
+    }
+    assert.equal(stance, 'chair');
+    assert.equal(closed, false);
+  }
+  for (const l of sessions)
+    for (const guide of ['voice', 'silent']) check(planFor(l, { ...defaults, guide }));
+  for (let n = 0; n <= classicEnd; n++)
+    check(planFor(classicLesson(n, { additions: additions.map((a) => a.id) })), true);
+  for (let mask = 0; mask < 32; mask++) {
+    const ids = additions.filter((_, i) => mask & (1 << i)).map((a) => a.id);
+    for (const guide of ['voice', 'bells', 'silent'])
+      check(planFor(describe(steps, { additions: ids }), { ...defaults, guide }));
+  }
+  assert.match(cues.tripRule, /three steps out and three back.*turn in small steps/i);
+  assert.match(cues.walkRock, /return the right foot to its starting place/i);
+  assert.match(
+    cues.sitDown,
+    /standing.*step in front of the chair.*turn.*seat is behind you.*sit down/i,
+  );
+});
+
 test('Every timed sit establishes hand position, eyes, breathing and a clear return', () => {
   function checkEyes(l) {
     const spoken = planFor(l);
@@ -356,7 +487,10 @@ test('Every timed sit establishes hand position, eyes, breathing and a clear ret
     const end = spoken.track.find((c) => ['leave', 'readStart'].includes(c.key));
     assert.ok(spoken.spoken);
     ordered(spoken, ['arrive', 'settle', end.key]);
-    assert.equal(seated.at, spoken.track.find((c) => c.key === 'arrive').at + 14);
+    const arrival = spoken.track.find((c) => c.key === 'arrive');
+    const headMovement = spoken.track.find((c) => c.key === 'tilt');
+    if (headMovement) assert.ok(headMovement.at > arrival.at && seated.at >= headMovement.at + 14);
+    else assert.equal(seated.at, arrival.at + 14);
     assert.equal(spoken.track.filter((c) => /close your eyes/i.test(c.text)).length, 1);
     assert.match(seated.text, /close your eyes.*breathe naturally.*until/i);
     assert.match(end.text, /open your eyes/i);
@@ -365,7 +499,7 @@ test('Every timed sit establishes hand position, eyes, breathing and a clear ret
     assert.match(setup(spoken, seated.at + 1), /close your eyes when you resume/i);
     assert.match(setup(spoken, end.at), /eyes open/i);
     for (const c of spoken.track.filter((c) =>
-      ['walkStart', 'standStart', 'sitMove', 'toneStart'].includes(c.key),
+      ['upright', 'walkStart', 'standStart', 'sitMove', 'toneStart'].includes(c.key),
     )) {
       assert.ok(c.at < seated.at);
       assert.match(c.text, /eyes open/i);
@@ -382,27 +516,7 @@ test('Every timed sit establishes hand position, eyes, breathing and a clear ret
       assert.match(instructionAt(screen, seated.at).text, /eyes open/i);
       for (const c of screen.track) {
         assert.doesNotMatch(c.text, /close your eyes|eyes closed|open your eyes|hear the cue/i);
-        if (
-          ![
-            'walkStart',
-            'walkStep',
-            'walkMove',
-            'walkTurn',
-            'walkBreath',
-            'walkFlow',
-            'walkLanes',
-            'walkNatural',
-            'walkTime',
-            'walkDraw',
-            'walkRoot',
-            'walkTogether',
-            'toneBegin',
-            'walkStop',
-            'settle',
-            'readStart',
-            'leave',
-          ].includes(c.key)
-        )
+        if (!['walkStart', 'toneBegin', 'settle', 'readStart', 'leave'].includes(c.key))
           assert.equal(c.text, cues[c.key]);
       }
     }
@@ -458,15 +572,42 @@ test('Only one technique is taught at each step', () => {
   for (const a of additions) assert.doesNotMatch(a.intro, ambiguous);
   check(describe(steps, { short: true }));
   assert.match(cues.nameA, /thinking once/);
-  assert.match(cues.tallyA, /count one as the breath ends/);
+  assert.match(cues.tallyA, /end of a breath you followed all the way, count one/i);
   assert.match(cues.passA, /count one as a thought begins/);
 });
 
 test('The practice has a supported resting position on every screen', () => {
-  assert.match(cues.walkBrushBack, /right hand sweep past your right knee.*lower your arms and rest/);
+  for (const [side, other, brush, arc] of [
+    ['left', 'right', cues.walkBrush, cues.walkArc],
+    ['right', 'left', cues.walkBrushBack, cues.walkArcBack],
+  ]) {
+    assert.match(
+      brush,
+      new RegExp(
+        'upright.*' +
+          side +
+          ' foot.*' +
+          side +
+          ' hand out above your ' +
+          side +
+          ' thigh.*Step back.*lower your arms and rest',
+      ),
+    );
+    assert.match(
+      arc,
+      new RegExp(
+        side +
+          ' foot.*' +
+          side +
+          ' hand out above your thigh.*' +
+          other +
+          ' palm moves forward.*Step back.*lower your arms and rest',
+      ),
+    );
+  }
   const seated = /sit back in your chair.*feet flat.*both hands, palms down, on your thighs/i;
   const strain =
-    /\b(?:right (?:palm|hand)(?! sweep past your right knee)|belly button|stay still|keep (?:your )?(?:hands?|body) still|hold your (?:arms?|hands?|breath)|knees slightly bent|under your (?:palm|hand)|hand (?:travels|moves?)|pressure against your palm)\b/i;
+    /\b(?:(?:palms?|hands?)(?: .{0,22})? (?:against|on|over) your (?:belly|stomach|chest)|belly button|stay still|keep (?:your )?(?:hands?|body) still|hold your (?:arms?|hands?|breath)|knees slightly bent|under your (?:palm|hand)|hand (?:travels|moves?)|pressure against your palm)\b/i;
   const check = (l) => {
     const state = restore({ level: l.step });
     if (l.daily)
@@ -487,7 +628,11 @@ test('The practice has a supported resting position on every screen', () => {
       assert.doesNotMatch(start, strain);
       if (plan.track[0].key === 'walkStart') {
         assert.match(start, /Clear a level path/);
-        assert.doesNotMatch(start, /hands? .*thigh/i);
+        // A hand can sweep above a thigh mid-step. Resting on it belongs to the sit.
+        assert.doesNotMatch(
+          start,
+          /sit back|palms down|hands?[^.]*\b(on|onto|against|supported by)\b[^.]*thigh/i,
+        );
         assert.match(guideText, /Start with slow walking[\s\S]*When the seated practice begins/);
         if (!plan.spoken)
           assert.match(
@@ -581,8 +726,10 @@ test('Each arm lift returns to rest within the same cue, even in a combined rout
         if (
           !plan.spoken &&
           ['walkStep', 'walkMove', 'walkTurn', 'walkBreath', 'walkFlow'].includes(cue.key)
-        )
-          assert.match(cue.text, /stop by your chair.*read/i);
+        ) {
+          assert.match(cue.text, /chair.*fac(?:e|ing) the path/i);
+          assert.match(setup(plan, cue.at), /Stop beside your chair to read/);
+        }
       }
     }
   }
